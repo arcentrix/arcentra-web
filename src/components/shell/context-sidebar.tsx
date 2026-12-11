@@ -17,6 +17,9 @@ export function ContextSidebar({ className }: { className?: string }) {
       aria-label={`${shell.kind} actions`}
       className={cn(
         "min-w-0 px-3 pt-1 pb-2 md:px-0 md:pt-3 md:pr-3 md:pb-5 md:pl-5",
+        // 安全中心和设置在窄屏用页内标签行，避免两排重复。
+        (shell.route.kind === "secure" || shell.route.kind === "settings") &&
+          "max-md:hidden",
         className,
       )}
     >

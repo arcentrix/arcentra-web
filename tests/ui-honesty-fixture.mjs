@@ -257,7 +257,11 @@ export async function assertHonestyFixtureUI({
   const settings = await readAfter(
     page,
     `/project/${project.projectId}`,
-    () => page.getByRole("tab", { name: "Settings", exact: true }).click(),
+    () =>
+      page
+        .getByRole("navigation", { name: "Context" })
+        .getByRole("link", { name: "Settings", exact: true })
+        .click(),
     envelope,
   );
   await assertSettingsSnapshot(
@@ -315,7 +319,11 @@ export async function assertHonestyFixtureUI({
   const secondMembers = await readAfter(
     page,
     `/project/${secondProject.projectId}/members`,
-    () => page.getByRole("tab", { name: "Members", exact: true }).click(),
+    () =>
+      page
+        .getByRole("navigation", { name: "Context" })
+        .getByRole("link", { name: "Members", exact: true })
+        .click(),
     envelope,
   );
   await assertMemberSnapshot(page, secondMembers, secondProject.projectId);

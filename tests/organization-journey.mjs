@@ -279,12 +279,18 @@ export async function runOrganizationJourney({
   const projectPath = `/projects/${encodeURIComponent(project.projectId)}`;
   const projectAPI = `/project/${encodeURIComponent(project.projectId)}`;
   await page.waitForURL((url) => url.pathname === `${projectPath}/pipelines`);
-  await page.getByRole("tab", { name: "Members", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Context" })
+    .getByRole("link", { name: "Members", exact: true })
+    .click();
   setStage("project-members");
   await members("project", projectAPI, "project_developer");
   setStage("project-settings-edit");
   const settingsRead = responseFor("GET", `${projectAPI}/settings`);
-  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page
+    .getByRole("navigation", { name: "Context" })
+    .getByRole("link", { name: "Settings", exact: true })
+    .click();
   const original = await envelope(await settingsRead);
   await button("Edit settings").click();
   await page

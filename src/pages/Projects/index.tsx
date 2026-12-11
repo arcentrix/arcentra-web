@@ -62,7 +62,7 @@ function ProjectsSnapshot() {
   const snapshot =
     !projects.loading && !projects.error ? projects.data : undefined;
   return (
-    <section className="flex flex-1 flex-col gap-6 p-4 md:p-8">
+    <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
       <PageHeader
         eyebrow="workspace / projects"
         title="Projects"

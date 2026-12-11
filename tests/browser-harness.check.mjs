@@ -73,11 +73,11 @@ import { assertCommandBarActions } from "./command-bar-controls.mjs";
 test("command bar checks all five exact actions and their pointer clickability", async () => {
   for (const theme of ["light", "dark"]) {
     const names = [
-      "Organizations",
       "Open command palette",
       `Switch to ${theme} theme`,
       "Inbox",
       "Create new",
+      "Account: Synthetic user",
     ];
     const checked = [];
     const header = {
@@ -86,7 +86,14 @@ test("command bar checks all five exact actions and their pointer clickability",
         if (!options)
           return {
             evaluateAll: async (callback) =>
-              callback(names.map((name) => ({ getAttribute: () => name }))),
+              callback([
+                // Breadcrumb switchers sit inside the banner's navigation.
+                { getAttribute: () => "Arcentra: switch", closest: () => ({}) },
+                ...names.map((name) => ({
+                  getAttribute: () => name,
+                  closest: () => null,
+                })),
+              ]),
           };
         assert.equal(options.exact, true);
         assert.ok(names.includes(options.name));
@@ -115,9 +122,9 @@ test("command bar checks all five exact actions and their pointer clickability",
     assert.deepEqual(checked, names);
     for (const invalidNames of [
       names.slice(1),
-      [...names, "Organizations"],
-      names.map((name) => (name === "Organizations" ? "Unknown" : name)),
-      names.map((name) => (name === "Organizations" ? null : name)),
+      [...names, "Inbox"],
+      names.map((name) => (name === "Inbox" ? "Unknown" : name)),
+      names.map((name) => (name === "Inbox" ? null : name)),
       names.map((name) =>
         name.startsWith("Switch to") ? "Switch theme" : name,
       ),

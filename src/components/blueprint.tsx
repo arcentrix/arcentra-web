@@ -1,18 +1,14 @@
 /**
- * Engineering-Blueprint 共享基元。
- *
- * 这些是设计交付包 `prototypes/_shared/primitives.jsx` +
- * `prototypes/dashboard/_pages.jsx` 在生产代码里的落地版本，
- * 供所有重做页面统一复用，避免每页重复实现 StatusDot / Panel 等。
+ * 页面共享基元（灰调上下文外壳版）。
  *
  * 约定：
- * - 卡片/面板圆角 8px（`rounded-md`），靠 1px 边框承重，默认无阴影。
- * - 等宽（Geist Mono）用于：ID/哈希/分支名/时长/指标值/eyebrow/列头。
- * - `--brand-signal` 仅用于：running 状态、激活指示、字标斜杠、▸ 箭头。
+ * - 面板圆角 8px，靠 1px 边框分层，不加阴影。
+ * - 等宽（Geist Mono）只用于 ID、哈希、分支名、时长和指标值。
+ * - 状态一律「小圆点 + 文字」，不用药丸底色；强调色只给运行中和当前项。
  */
 
 import type { CSSProperties, ReactNode } from "react";
-import { Check, Pause, Play, X, type LucideIcon } from "lucide-react";
+import { type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ───────────────────────── StatusDot ─────────────────────────
@@ -49,14 +45,14 @@ export function StatusDot({
 }
 
 /* ──────────────────────── StatusBadge ────────────────────────
-   带图标的状态药丸。bg/border 用 color-mix 维持明暗主题一致比例。 */
+   小圆点加文字的状态标记，和构建历史的圆点同一套语义。 */
 export type BadgeTone = "ok" | "fail" | "running" | "warn" | "info" | "muted";
 
-const BADGE_DEF: Record<BadgeTone, { fg: string; label: string; icon?: LucideIcon }> = {
-  ok: { fg: "var(--accent-success)", label: "Passed", icon: Check },
-  fail: { fg: "var(--accent-danger)", label: "Failed", icon: X },
-  running: { fg: "var(--brand-signal)", label: "Running", icon: Play },
-  warn: { fg: "var(--accent-warn)", label: "Queued", icon: Pause },
+const BADGE_DEF: Record<BadgeTone, { fg: string; label: string }> = {
+  ok: { fg: "var(--accent-success)", label: "Passed" },
+  fail: { fg: "var(--accent-danger)", label: "Failed" },
+  running: { fg: "var(--brand-signal)", label: "Running" },
+  warn: { fg: "var(--accent-warn)", label: "Queued" },
   info: { fg: "var(--accent-info)", label: "Info" },
   muted: { fg: "var(--fg-subtle)", label: "—" },
 };
@@ -64,38 +60,45 @@ const BADGE_DEF: Record<BadgeTone, { fg: string; label: string; icon?: LucideIco
 export function StatusBadge({
   tone,
   children,
-  icon,
   className,
 }: {
   tone: BadgeTone;
   /** 覆盖默认文案。 */
   children?: ReactNode;
-  /** 覆盖默认图标；传 null 隐藏图标。 */
+  /** 旧接口保留：新样式只用圆点，不再画图标。 */
   icon?: LucideIcon | null;
   className?: string;
 }) {
   const def = BADGE_DEF[tone];
-  const Icon = icon === null ? null : (icon ?? def.icon);
+  const hollow = tone === "warn" || tone === "muted";
   return (
     <span
       className={cn(
-        "inline-flex h-[22px] items-center gap-1.5 rounded-md px-2.5 text-[11.5px] font-semibold",
+        "inline-flex h-[22px] items-center gap-1.5 text-[12.5px] font-medium text-foreground",
         className,
       )}
-      style={{
-        color: def.fg,
-        background: `color-mix(in oklab, ${def.fg} 12%, var(--background))`,
-        border: `1px solid color-mix(in oklab, ${def.fg} 32%, transparent)`,
-      }}
     >
-      {Icon && <Icon className="size-3" strokeWidth={2} />}
-      {children ?? def.label}
+      <span
+        aria-hidden
+        className={cn(
+          "inline-block size-[7px] shrink-0 rounded-full",
+          tone === "running" && "pulse-dot",
+        )}
+        style={
+          hollow
+            ? { boxShadow: `inset 0 0 0 1.5px ${def.fg}` }
+            : { background: def.fg }
+        }
+      />
+      <span style={tone === "fail" ? { color: def.fg } : undefined}>
+        {children ?? def.label}
+      </span>
     </span>
   );
 }
 
 /* ─────────────────────────── Panel ───────────────────────────
-   通用卡片容器：8px 圆角，1px 边框，无阴影。 */
+   通用面板：8px 圆角，1px 边框，无阴影。 */
 export function Panel({
   children,
   className,
@@ -107,7 +110,7 @@ export function Panel({
 }) {
   return (
     <div
-      className={cn("overflow-hidden rounded-md border bg-background", className)}
+      className={cn("overflow-hidden rounded-lg border border-border bg-background", className)}
       style={style}
     >
       {children}
@@ -131,7 +134,7 @@ export function PanelHeader({
   return (
     <div
       className={cn(
-        "flex items-center justify-between gap-4 border-b px-5 py-4",
+        "flex items-center justify-between gap-4 border-b border-border px-4 py-3",
         className,
       )}
     >
@@ -166,7 +169,7 @@ export function MetaRow({
 }) {
   return (
     <div className={cn("flex items-center justify-between gap-4", className)}>
-      <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+      <span className="text-[12px] text-fg-subtle">
         {label}
       </span>
       <span
@@ -253,7 +256,7 @@ export function ColumnHead({
   return (
     <span
       className={cn(
-        "font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-fg-subtle",
+        "text-[12px] font-medium text-fg-subtle",
         className,
       )}
     >
