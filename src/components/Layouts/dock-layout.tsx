@@ -20,7 +20,7 @@ const DockLayout: FC = () => {
           <TopCommandBar />
           <div className="flex min-h-0 flex-1 flex-col md:flex-row">
             <ContextSidebar className="shrink-0 md:sticky md:top-12 md:max-h-[calc(100dvh-3rem)] md:w-[236px] md:overflow-y-auto" />
-            <main className="mx-2 mb-2 min-w-0 flex-1 rounded-[10px] border border-border bg-background max-sm:min-h-0 max-sm:overflow-y-auto sm:flex sm:min-h-[calc(100dvh-6rem)] sm:flex-col sm:overflow-clip md:mr-3 md:mb-3 md:ml-0 md:min-h-[calc(100dvh-3.75rem)]">
+            <main className="mx-2 mb-2 min-w-0 flex-1 rounded-[10px] border border-border bg-background max-sm:min-h-0 max-sm:overflow-y-auto sm:flex sm:min-h-[calc(100dvh-6rem)] sm:flex-col sm:overflow-clip sm:pb-24 md:mr-3 md:mb-3 md:ml-0 md:min-h-[calc(100dvh-3.75rem)]">
               <Outlet />
             </main>
           </div>
