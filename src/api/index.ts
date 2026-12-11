@@ -10,6 +10,8 @@ import plugin from "./plugin";
 import me from "./me";
 import policy from "./policy";
 import permission from "./permission";
+import audit from "./audit";
+import secret from "./secret";
 
 export const Apis = {
   auth,
@@ -24,4 +26,6 @@ export const Apis = {
   me,
   policy,
   permission,
+  audit,
+  secret,
 };
