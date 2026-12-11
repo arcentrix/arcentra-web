@@ -9,6 +9,10 @@ export type RequestConfig = AxiosRequestConfig & {
   sensitive?: boolean;
   /** Suppress untrusted error payloads for scoped resource APIs. */
   redactErrors?: boolean;
+  /** Do not try to refresh an expired access token for this request. */
+  skipAuthRefresh?: boolean;
+  /** Internal: the request was already retried after a token refresh. */
+  authRetried?: boolean;
 };
 
 export interface ApiClientResponse<T = any> {

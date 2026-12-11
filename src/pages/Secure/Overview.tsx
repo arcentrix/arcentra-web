@@ -1,15 +1,15 @@
-import type { FC } from "react";
+import { useEffect, useState, type FC } from "react";
+import dayjs from "dayjs";
+import relativeTime from "dayjs/plugin/relativeTime";
 import {
   Activity,
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   ChevronRight,
-  Clock,
   FileLock2,
   KeyRound,
   ShieldAlert,
-  ShieldCheck,
   Users2,
   type LucideIcon,
 } from "lucide-react";
@@ -23,6 +23,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { Apis } from "@/api";
+import { auditSeverity, type AuditLog } from "@/api/audit";
 
 interface MetricCardProps {
   label: string;
@@ -114,81 +116,80 @@ function EntryCard({
   );
 }
 
-const RECENT_EVENTS: Array<{
+dayjs.extend(relativeTime);
+
+interface RecentEvent {
   id: string;
   actor: string;
   action: string;
   target: string;
   time: string;
   severity: "info" | "warning" | "critical";
-}> = [
-  {
-    id: "e1",
-    actor: "root",
-    action: "changed role of",
-    target: "alice → admin",
-    time: "2m ago",
-    severity: "warning",
-  },
-  {
-    id: "e2",
-    actor: "ci-bot",
-    action: "accessed secret",
-    target: "DOCKER_TOKEN",
-    time: "12m ago",
-    severity: "info",
-  },
-  {
-    id: "e3",
-    actor: "pipeline-23",
-    action: "deployed to",
-    target: "production",
-    time: "38m ago",
-    severity: "info",
-  },
-  {
-    id: "e4",
-    actor: "agent-03",
-    action: "registered new runner token",
-    target: "scope: build:*",
-    time: "1h ago",
-    severity: "info",
-  },
-  {
-    id: "e5",
-    actor: "agent-07",
-    action: "failed MFA challenge",
-    target: "3 attempts",
-    time: "2h ago",
-    severity: "critical",
-  },
-];
+}
 
-const RISK_QUEUE: Array<{
-  id: string;
-  title: string;
-  detail: string;
-  severity: "low" | "medium" | "high";
-}> = [
-  {
-    id: "r1",
-    title: "GCP Credentials secret expires in 5 days",
-    detail: "Consumed by 3 pipelines · auto-rotation off",
-    severity: "high",
-  },
-  {
-    id: "r2",
-    title: "Production deploy policy missing approval rule",
-    detail: "Affecting `web-app` and `api-service`",
-    severity: "medium",
-  },
-  {
-    id: "r3",
-    title: "2 admin users do not have MFA enabled",
-    detail: "alice@arcentra.io · bob@arcentra.io",
-    severity: "medium",
-  },
-];
+interface OverviewData {
+  users?: number;
+  secrets?: number;
+  auditTotal?: number;
+  recent: RecentEvent[];
+  flagged: RecentEvent[];
+}
+
+const RECENT_WINDOW = 100;
+
+function toRecent(log: AuditLog): RecentEvent {
+  const created = log.createdAt ? dayjs(log.createdAt) : null;
+  return {
+    id: log.logId,
+    actor: log.actorUsername || log.actorUserId || "system",
+    action: log.action,
+    target: log.resourceId
+      ? `${log.resourceType}:${log.resourceId}`
+      : log.resourceType || "",
+    time: created?.isValid() ? created.fromNow() : "—",
+    severity: auditSeverity(log.result),
+  };
+}
+
+function display(value?: number) {
+  return value === undefined ? "—" : String(value);
+}
+
+function useOverviewData() {
+  const [data, setData] = useState<OverviewData>({ recent: [], flagged: [] });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    void Promise.allSettled([
+      Apis.user_management.listUsers(1, 1, undefined, { silence: true }),
+      Apis.secret.listSecrets({ pageNum: 1, pageSize: 1 }, { silence: true }),
+      Apis.audit.listAuditLogs(
+        { pageNum: 1, pageSize: RECENT_WINDOW },
+        { silence: true },
+      ),
+    ]).then(([users, secrets, audit]) => {
+      if (cancelled) return;
+      const events =
+        audit.status === "fulfilled" ? audit.value.list.map(toRecent) : [];
+      setData({
+        users: users.status === "fulfilled" ? users.value.count : undefined,
+        secrets:
+          secrets.status === "fulfilled" ? secrets.value.total : undefined,
+        auditTotal:
+          audit.status === "fulfilled" ? audit.value.total : undefined,
+        recent: events.slice(0, 5),
+        flagged: events.filter((e) => e.severity !== "info").slice(0, 3),
+      });
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return { data, loading };
+}
 
 function severityBadge(severity: "info" | "warning" | "critical") {
   switch (severity) {
@@ -216,45 +217,49 @@ function severityBadge(severity: "info" | "warning" | "critical") {
   }
 }
 
-function riskBadge(severity: "low" | "medium" | "high") {
-  if (severity === "high") return <Badge variant="critical">High</Badge>;
-  if (severity === "medium") return <Badge variant="warning">Medium</Badge>;
-  return <Badge variant="info">Low</Badge>;
-}
-
 interface SecureOverviewProps {
   onNavigate: (tab: "identity" | "secrets" | "policies" | "audit") => void;
 }
 
 const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
+  const { data, loading } = useOverviewData();
+  const flaggedCount = data.flagged.length;
   return (
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
         <MetricCard
-          label="Security Score"
-          value="92 / 100"
-          hint="2 points above last week"
-          icon={ShieldCheck}
-          tone="success"
-        />
-        <MetricCard
-          label="Active Members"
-          value="18"
-          hint="2 invited · 16 with MFA"
+          label="Members"
+          value={display(data.users)}
+          hint="Registered users"
           icon={Users2}
           tone="info"
         />
         <MetricCard
-          label="Expiring Tokens"
-          value="3"
-          hint="in next 7 days"
-          icon={Clock}
+          label="Workspace Secrets"
+          value={display(data.secrets)}
+          hint="Stored encrypted by Arcentra"
+          icon={KeyRound}
           tone="warning"
         />
         <MetricCard
-          label="Policy Alerts"
-          value="2"
-          hint="Open warnings"
+          label="Audit Events"
+          value={display(data.auditTotal)}
+          hint="Recorded in total"
+          icon={Activity}
+          tone="success"
+        />
+        <MetricCard
+          label="Denied or Failed"
+          value={
+            loading
+              ? "—"
+              : String(
+                  data.recent.length === 0 && data.auditTotal === undefined
+                    ? "—"
+                    : flaggedCount,
+                )
+          }
+          hint={`In the latest ${RECENT_WINDOW} events`}
           icon={ShieldAlert}
           tone="critical"
         />
@@ -266,7 +271,7 @@ const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
           title="Identity & Access"
           description="Manage users, teams, roles, service accounts and tokens."
           tone="sky"
-          meta="18 users · 4 teams · 9 roles"
+          meta={data.users === undefined ? undefined : `${data.users} users`}
           onClick={() => onNavigate("identity")}
         />
         <EntryCard
@@ -274,7 +279,9 @@ const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
           title="Secrets Vault"
           description="Workspace secrets, providers, sync status and rotation schedule."
           tone="amber"
-          meta="14 secrets · 2 providers · 1 due for rotation"
+          meta={
+            data.secrets === undefined ? undefined : `${data.secrets} secrets`
+          }
           onClick={() => onNavigate("secrets")}
         />
         <EntryCard
@@ -282,7 +289,6 @@ const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
           title="Policy Guard"
           description="Define access rules, deployment gates and approval flows."
           tone="violet"
-          meta="6 policies · 2 alerts"
           onClick={() => onNavigate("policies")}
         />
         <EntryCard
@@ -290,7 +296,11 @@ const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
           title="Audit Trail"
           description="Permission changes, secret access and sensitive platform activity."
           tone="emerald"
-          meta="Last 24h: 142 events · 1 critical"
+          meta={
+            data.auditTotal === undefined
+              ? undefined
+              : `${data.auditTotal} events recorded`
+          }
           onClick={() => onNavigate("audit")}
         />
       </div>
@@ -301,7 +311,7 @@ const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
             <div>
               <CardTitle>Recent Security Events</CardTitle>
               <CardDescription>
-                Activity from the last hour, across the workspace.
+                The latest activity across the workspace.
               </CardDescription>
             </div>
             <Button
@@ -316,7 +326,12 @@ const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
           </CardHeader>
           <CardContent>
             <ul className="divide-y">
-              {RECENT_EVENTS.map((event) => (
+              {data.recent.length === 0 && (
+                <li className="py-2.5 text-sm text-muted-foreground">
+                  {loading ? "Loading…" : "No audit events yet."}
+                </li>
+              )}
+              {data.recent.map((event) => (
                 <li
                   key={event.id}
                   className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
@@ -342,24 +357,32 @@ const SecureOverview: FC<SecureOverviewProps> = ({ onNavigate }) => {
         <Card>
           <CardHeader>
             <CardTitle>Risk Queue</CardTitle>
-            <CardDescription>Items that need your attention.</CardDescription>
+            <CardDescription>
+              Denied or failed actions from recent audit events.
+            </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-3">
-            {RISK_QUEUE.map((risk) => (
+            {data.flagged.length === 0 && (
+              <div className="text-sm text-muted-foreground">
+                {loading ? "Loading…" : "Nothing needs your attention."}
+              </div>
+            )}
+            {data.flagged.map((risk) => (
               <button
                 key={risk.id}
                 type="button"
+                onClick={() => onNavigate("audit")}
                 className="group flex items-start gap-3 rounded-md border p-3 text-left transition-colors hover:bg-accent/40 cursor-pointer"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
                     <div className="line-clamp-2 text-sm font-medium">
-                      {risk.title}
+                      {risk.actor} · {risk.action}
                     </div>
-                    {riskBadge(risk.severity)}
+                    {severityBadge(risk.severity)}
                   </div>
                   <div className="mt-1 line-clamp-1 text-xs text-muted-foreground">
-                    {risk.detail}
+                    {risk.target || "—"} · {risk.time}
                   </div>
                 </div>
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
