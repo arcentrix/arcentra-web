@@ -380,7 +380,13 @@ function CrumbMenu({ crumb, isLast }: { crumb: Crumb; isLast: boolean }) {
               className="mr-1 size-[18px] shrink-0"
             />
           )}
-          <span className={cn("truncate", crumb.mono && "font-mono")}>
+          <span
+            className={cn(
+              "truncate",
+              crumb.mono && "font-mono",
+              menu.type === "workspace" && "max-sm:hidden",
+            )}
+          >
             {crumb.label}
           </span>
           <ChevronDown aria-hidden className="size-3 shrink-0 opacity-60" />
@@ -420,13 +426,18 @@ function BreadcrumbTrail({ className }: { className?: string }) {
       aria-label="Breadcrumb"
       className={cn("min-w-0 text-[13px]", className)}
     >
-      <ol className="flex min-w-0 flex-wrap items-center">
+      <ol className="flex min-w-0 flex-nowrap items-center">
         {crumbs.map((crumb, index) => {
           const isLast = index === crumbs.length - 1;
           return (
             <li
               key={`${index}-${crumb.label}`}
-              className="flex min-w-0 items-center"
+              className={cn(
+                "flex items-center",
+                index === 0 ? "shrink-0" : "min-w-0",
+                // 窄屏只留首段和当前段，中间各段收起，避免挤在一起。
+                index > 0 && !isLast && "max-sm:hidden",
+              )}
             >
               {index > 0 && (
                 <span aria-hidden className="px-0.5 text-border-strong">
@@ -439,7 +450,7 @@ function BreadcrumbTrail({ className }: { className?: string }) {
                 <span
                   aria-current={isLast ? "page" : undefined}
                   className={cn(
-                    "truncate px-2",
+                    "min-w-0 truncate px-2",
                     isLast ? "font-medium text-foreground" : "text-fg-muted",
                     crumb.mono && "font-mono",
                   )}
@@ -450,11 +461,11 @@ function BreadcrumbTrail({ className }: { className?: string }) {
                 <Link
                   to={crumb.to}
                   className={cn(
-                    "flex h-7 items-center truncate rounded-md px-2 text-fg-muted transition-colors hover:bg-hover hover:text-foreground",
+                    "flex h-7 min-w-0 items-center rounded-md px-2 text-fg-muted transition-colors hover:bg-hover hover:text-foreground",
                     crumb.mono && "font-mono",
                   )}
                 >
-                  {crumb.label}
+                  <span className="truncate">{crumb.label}</span>
                 </Link>
               )}
             </li>
