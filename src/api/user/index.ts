@@ -42,9 +42,21 @@ function logout() {
   return post<{ msg: string }>("/users/logout", {}, { silence: true });
 }
 
-// 刷新 token
-function refreshToken() {
-  return post<{ token: string }>("/users/refresh", {}, { silence: true });
+/** 后端 /users/refresh 返回的新令牌 */
+export interface RefreshTokenResponse {
+  accessToken: string;
+  refreshToken: string;
+  expireAt?: string;
+  createAt?: string;
+}
+
+// 刷新 token：本地有 refreshToken 时放在请求体里，否则由后端读取 OAuth 回调写入的 refreshToken Cookie
+function refreshToken(currentRefreshToken?: string) {
+  return post<RefreshTokenResponse>(
+    "/users/refresh",
+    currentRefreshToken ? { refreshToken: currentRefreshToken } : {},
+    { silence: true },
+  );
 }
 
 // 邀请用户
