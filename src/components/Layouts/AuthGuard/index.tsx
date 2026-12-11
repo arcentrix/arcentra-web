@@ -131,14 +131,15 @@ const AuthGuard: FC = () => {
           if (!cookieToken) {
             try {
               // 调用 refreshToken API，后端会从 cookie 中读取 token 并返回给前端
-              const tokenResponse = await Apis.user.refreshToken();
-              if (tokenResponse?.token) {
-                // refreshToken 返回的是 { token: string }，需要转换为 AuthToken 格式
-                const tokens = {
-                  accessToken: tokenResponse.token,
-                  refreshToken: tokenResponse.token, // 如果没有单独的 refreshToken，使用相同的 token
-                };
-                authStore.setTokens(tokens);
+              const tokenResponse = await Apis.user.refreshToken(
+                authStore.getState().refreshToken || undefined,
+              );
+              if (tokenResponse?.accessToken) {
+                authStore.setTokens({
+                  accessToken: tokenResponse.accessToken,
+                  refreshToken:
+                    tokenResponse.refreshToken || tokenResponse.accessToken,
+                });
 
                 if (import.meta.env.DEV) {
                   console.log("Token obtained from refreshToken API");
@@ -195,7 +196,10 @@ const AuthGuard: FC = () => {
             userStore.setEffectiveActions(permissionStore.getState().actions);
           } catch (permissionError) {
             if (import.meta.env.DEV) {
-              console.warn("Failed to fetch permission routes:", permissionError);
+              console.warn(
+                "Failed to fetch permission routes:",
+                permissionError,
+              );
             }
           }
 

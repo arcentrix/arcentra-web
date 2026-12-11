@@ -186,3 +186,87 @@ describe("scoped API error redaction", () => {
     },
   );
 });
+
+describe("expired access tokens", () => {
+  const ok = (detail: unknown, config: any) => ({
+    data: { code: 200, msg: "ok", detail },
+    status: 200,
+    statusText: "OK",
+    headers: {},
+    config,
+  });
+
+  afterEach(async () => {
+    const { default: authStore } = await import("@/store/auth");
+    authStore.clearTokens();
+  });
+
+  it("refreshes once and replays the request with the new token", async () => {
+    const { default: authStore } = await import("@/store/auth");
+    authStore.setTokens({ accessToken: "old", refreshToken: "refresh-1" });
+    const seen: Array<{ url?: string; auth?: string; body?: string }> = [];
+    const adapter = async (config: any) => {
+      seen.push({
+        url: config.url,
+        auth: config.headers?.Authorization,
+        body: config.data,
+      });
+      if (config.url === "/users/refresh") {
+        return ok({ accessToken: "new", refreshToken: "refresh-2" }, config);
+      }
+      if (config.headers?.Authorization === "Bearer old") {
+        return {
+          data: { code: 4407, errMsg: "Token is expired", path: config.url },
+          status: 200,
+          statusText: "OK",
+          headers: {},
+          config,
+        };
+      }
+      return ok({ value: 1 }, config);
+    };
+    await expect(get("/projects", { adapter })).resolves.toEqual({ value: 1 });
+    expect(seen.map((s) => s.url)).toEqual([
+      "/projects",
+      "/users/refresh",
+      "/projects",
+    ]);
+    expect(JSON.parse(seen[1].body ?? "{}")).toEqual({
+      refreshToken: "refresh-1",
+    });
+    expect(seen[2].auth).toBe("Bearer new");
+    expect(authStore.getState().refreshToken).toBe("refresh-2");
+    expect(clearLocalAuth).not.toHaveBeenCalled();
+  });
+
+  it("clears the session when the refresh token is rejected", async () => {
+    const { default: authStore } = await import("@/store/auth");
+    authStore.setTokens({ accessToken: "old", refreshToken: "stale" });
+    const adapter = async (config: any) => {
+      if (config.url === "/users/refresh") {
+        throw Object.assign(new Error("Unauthorized"), {
+          config,
+          response: {
+            status: 401,
+            data: { code: 4405, errMsg: "Invalid token", path: config.url },
+            headers: {},
+            config,
+          },
+        });
+      }
+      throw Object.assign(new Error("Unauthorized"), {
+        config,
+        response: {
+          status: 401,
+          data: { code: 4407, errMsg: "Token is expired", path: config.url },
+          headers: {},
+          config,
+        },
+      });
+    };
+    await expect(get("/projects", { adapter })).rejects.toMatchObject({
+      status: 401,
+    });
+    await vi.waitFor(() => expect(clearLocalAuth).toHaveBeenCalled());
+  });
+});

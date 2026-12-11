@@ -80,6 +80,80 @@ client.interceptors.request.use(
   },
 );
 
+const AUTH_REFRESH_PATH = "/users/refresh";
+/** 后端在访问令牌过期时返回的业务码 */
+const TOKEN_EXPIRED_CODE = 4407;
+let pendingRefresh: Promise<string> | null = null;
+
+/**
+ * 用保存的 refresh token 换新的访问令牌。并发请求共用同一次刷新，
+ * 刷新成功后写回 authStore（包括轮换后的新 refresh token）。
+ */
+function refreshAccessToken(
+  adapter?: RequestConfig["adapter"],
+): Promise<string> {
+  if (pendingRefresh) return pendingRefresh;
+  const refreshToken = authStore.getState().refreshToken;
+  if (!refreshToken) return Promise.reject(new Error("No refresh token"));
+  const config: RequestConfig = {
+    url: AUTH_REFRESH_PATH,
+    method: "post",
+    data: { refreshToken },
+    silence: true,
+    skipAuthRefresh: true,
+    adapter,
+  };
+  pendingRefresh = client
+    .request<unknown, { accessToken?: string; refreshToken?: string }>(config)
+    .then((tokens) => {
+      if (!tokens?.accessToken || !tokens.refreshToken) {
+        throw new Error("Token refresh failed");
+      }
+      authStore.setTokens({
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+      });
+      return tokens.accessToken;
+    })
+    .finally(() => {
+      pendingRefresh = null;
+    });
+  return pendingRefresh;
+}
+
+function canRefresh(config?: RequestConfig): config is RequestConfig {
+  return (
+    !!config &&
+    !config.skipAuthRefresh &&
+    !config.authRetried &&
+    !(config.url || "").includes(AUTH_REFRESH_PATH) &&
+    !!authStore.getState().refreshToken
+  );
+}
+
+function expireSession() {
+  import("@/lib/auth").then(({ clearLocalAuth }) => {
+    clearLocalAuth();
+    window.location.href = "/login";
+  });
+}
+
+/** 访问令牌过期时刷新一次并重放原请求；刷新失败则清理登录态 */
+async function retryWithFreshToken(config: RequestConfig) {
+  try {
+    await refreshAccessToken(config.adapter);
+  } catch {
+    expireSession();
+    throw new ApiError({
+      message: "Session expired, please login again",
+      code: TOKEN_EXPIRED_CODE,
+      status: 401,
+    });
+  }
+  // 请求拦截器会带上刚写入 authStore 的新令牌
+  return client.request({ ...config, authRetried: true } as RequestConfig);
+}
+
 // 响应拦截器
 client.interceptors.response.use(
   (response) => {
@@ -94,6 +168,9 @@ client.interceptors.response.use(
       return apiResponse.detail;
     }
     const config = response.config as RequestConfig;
+    if (data.code === TOKEN_EXPIRED_CODE && canRefresh(config)) {
+      return retryWithFreshToken(config);
+    }
     const sensitive = !!(config.sensitive || config.redactErrors);
     const redactedMessage = config.sensitive
       ? "Storage request failed"
@@ -128,12 +205,14 @@ client.interceptors.response.use(
     });
 
     // Token 相关错误，自动登出并跳转
-    if (data.code === 4401 || data.code === 4403 || data.code === 4406) {
+    if (
+      data.code === 4401 ||
+      data.code === 4403 ||
+      data.code === 4406 ||
+      data.code === TOKEN_EXPIRED_CODE
+    ) {
       // 使用动态导入避免循环依赖
-      import("@/lib/auth").then(({ clearLocalAuth }) => {
-        clearLocalAuth();
-        window.location.href = "/login";
-      });
+      expireSession();
       return Promise.reject(
         new ApiError({
           message: "Session expired, please login again",
@@ -176,13 +255,20 @@ client.interceptors.response.use(
     const requestId = extractRequestId(error.response?.headers);
     const status = error.response?.status as number | undefined;
 
+    const errorCode = (
+      error.response?.data as ApiClientErrorResponse | undefined
+    )?.code;
+    if (
+      status === 401 &&
+      errorCode === TOKEN_EXPIRED_CODE &&
+      canRefresh(requestConfig)
+    ) {
+      return retryWithFreshToken(requestConfig);
+    }
+
     // 处理网络错误或其他 axios 错误
     if (status === 401) {
-      // 使用动态导入避免循环依赖
-      import("@/lib/auth").then(({ clearLocalAuth }) => {
-        clearLocalAuth();
-        window.location.href = "/login";
-      });
+      expireSession();
     }
 
     const message =
