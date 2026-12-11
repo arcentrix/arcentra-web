@@ -1,6 +1,5 @@
 import auth from "./auth";
 import user from "./user";
-import github from "./github";
 import * as organization from "./organization";
 import identity_integration from "./identity";
 import user_management from "./user-management";
@@ -15,7 +14,6 @@ import permission from "./permission";
 export const Apis = {
   auth,
   user,
-  github,
   organization,
   identity_integration,
   user_management,

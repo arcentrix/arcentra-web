@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "@/lib/toast";
 import { ENV } from "@/constants/env";
-import { Apis } from "@/api";
 import { Bug } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Icons } from "@/components/ui/icons";
@@ -75,45 +74,19 @@ export function BugReportDialog() {
 
     setIsSubmitting(true);
     try {
-      // 尝试通过后端 API 创建 GitHub issue
-      try {
-        const response = await Apis.github.createIssue({
-          title: data.title,
-          description: data.description,
-        });
-
-        // 成功后跳转到已创建的 issue
-        window.open(response.issueUrl, "_blank", "noopener,noreferrer");
-
-        toast.success(
-          "Bug report created",
-          `Issue #${response.issueNumber} has been created successfully.`,
-        );
-        setIsOpen(false);
-        reset();
-      } catch (apiError) {
-        // 如果后端 API 不可用（404），使用 GitHub URL 跳转方式
-        console.warn(
-          "Backend API not available, using GitHub URL redirect:",
-          apiError,
-        );
-
-        const issueTitle = encodeURIComponent(`[Bug] ${data.title}`);
-        const issueBody = encodeURIComponent(
-          `## Bug Description\n\n${data.description}\n\n---\n\n**Reported via Arcentra Platform**\n- Browser: ${navigator.userAgent}\n- Timestamp: ${new Date().toISOString()}`,
-        );
-        const githubUrl = `https://github.com/${ENV.GITHUB_REPO}/issues/new?title=${issueTitle}&body=${issueBody}&labels=bug`;
-
-        // 打开 GitHub 创建 issue 页面
-        window.open(githubUrl, "_blank", "noopener,noreferrer");
-
-        toast.success(
-          "Opening GitHub",
-          "Redirecting to GitHub to create your issue.",
-        );
-        setIsOpen(false);
-        reset();
-      }
+      // 后端没有创建 issue 的接口，直接打开 GitHub 的新建 issue 页面并预填内容
+      const issueTitle = encodeURIComponent(`[Bug] ${data.title}`);
+      const issueBody = encodeURIComponent(
+        `## Bug Description\n\n${data.description}\n\n---\n\n**Reported via Arcentra Platform**\n- Browser: ${navigator.userAgent}\n- Timestamp: ${new Date().toISOString()}`,
+      );
+      const githubUrl = `https://github.com/${ENV.GITHUB_REPO}/issues/new?title=${issueTitle}&body=${issueBody}&labels=bug`;
+      window.open(githubUrl, "_blank", "noopener,noreferrer");
+      toast.success(
+        "Opening GitHub",
+        "Redirecting to GitHub to create your issue.",
+      );
+      setIsOpen(false);
+      reset();
     } catch (error) {
       toast.error("Failed to create bug report", (error as Error).message);
     } finally {
