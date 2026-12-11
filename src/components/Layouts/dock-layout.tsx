@@ -1,35 +1,32 @@
 import type { FC } from "react";
 import { Outlet } from "react-router-dom";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { AppDock } from "@/components/app-dock";
 import { TopCommandBar } from "@/components/top-command-bar";
 import { CommandPalette } from "@/components/command-palette";
 import { CopilotPanel } from "@/components/copilot-panel";
-import { uiShellStore } from "@/store/ui-shell";
-import { cn } from "@/lib/utils";
+import { ShellProvider } from "@/components/shell/shell-provider";
+import { ContextSidebar } from "@/components/shell/context-sidebar";
 
+/**
+ * 应用外壳：灰底画布上，顶部细面包屑，左侧窄的上下文操作栏（项目内带构建历史），
+ * 右侧一块白色主面板放页面内容。没有全局导航栏。
+ */
 const DockLayout: FC = () => {
-  // dock 固定展开时，内容区左内边距随之扩大，页面自动收缩让位给菜单栏
-  const { dockPinned } = uiShellStore.useState();
-
   return (
     <TooltipProvider delayDuration={200}>
-      <div className="min-h-dvh bg-background">
-        <AppDock />
-        <div
-          className={cn(
-            "flex min-h-dvh flex-col transition-[padding] duration-200 ease-out max-sm:h-dvh max-sm:min-h-0",
-            dockPinned ? "pl-[180px]" : "pl-14",
-          )}
-        >
+      <ShellProvider>
+        <div className="flex min-h-dvh flex-col bg-canvas">
           <TopCommandBar />
-          <main className="min-h-0 flex-1 overflow-y-auto sm:pb-24">
-            <Outlet />
-          </main>
+          <div className="flex min-h-0 flex-1 flex-col md:flex-row">
+            <ContextSidebar className="shrink-0 md:sticky md:top-12 md:max-h-[calc(100dvh-3rem)] md:w-[236px] md:overflow-y-auto" />
+            <main className="mx-2 mb-2 flex min-h-[calc(100dvh-6rem)] min-w-0 flex-1 flex-col overflow-clip rounded-[10px] border border-border bg-background md:mr-3 md:mb-3 md:ml-0 md:min-h-[calc(100dvh-3.75rem)]">
+              <Outlet />
+            </main>
+          </div>
           <CopilotPanel />
         </div>
         <CommandPalette />
-      </div>
+      </ShellProvider>
     </TooltipProvider>
   );
 };

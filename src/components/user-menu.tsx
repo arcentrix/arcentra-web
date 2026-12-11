@@ -18,11 +18,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { Apis } from "@/api";
 import authStore from "@/store/auth";
 import userStore from "@/store/user";
@@ -80,11 +75,11 @@ function MenuItem({
       type="button"
       {...rest}
       className={cn(
-        "group flex h-9 w-full items-center gap-2.5 rounded-md px-2 text-[13px] outline-none transition-colors duration-150 cursor-pointer",
+        "group flex h-8 w-full items-center gap-2.5 rounded-[5px] px-2 text-[13px] outline-none transition-colors duration-150 cursor-pointer",
         destructive
           ? "text-foreground hover:bg-destructive/10 hover:text-destructive"
-          : "text-foreground hover:bg-accent/60",
-        "focus-visible:bg-accent/60",
+          : "text-foreground hover:bg-hover",
+        "focus-visible:bg-hover",
         className,
       )}
     >
@@ -99,11 +94,8 @@ function MenuItem({
   );
 }
 
-export function NavUserDockTrigger({
-  expanded = false,
-}: {
-  expanded?: boolean;
-}) {
+/** 顶栏右侧的头像菜单：账户、偏好、帮助和退出。 */
+export function UserMenu() {
   const navigate = useNavigate();
   const [user, setUser] = useState<DockUser>(DEFAULT_USER);
   const [popoverOpen, setPopoverOpen] = useState(false);
@@ -181,71 +173,46 @@ export function NavUserDockTrigger({
 
   const initials = getInitials(user.name);
 
-  const triggerButton = (
-    <PopoverTrigger asChild>
-      <button
-        type="button"
-        aria-label={user.name}
-        className={cn(
-          "flex h-10 w-full items-center gap-3 overflow-hidden whitespace-nowrap rounded-md pl-[14px] pr-3 cursor-pointer outline-none transition-colors duration-150",
-          "hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent/40",
-        )}
-      >
-        <Avatar className="h-7 w-7 shrink-0 rounded-md border">
-          <AvatarImage alt={user.name} src={user.avatar} />
-          <AvatarFallback className="rounded-md text-[10px]">
-            {initials}
-          </AvatarFallback>
-        </Avatar>
-        <span
-          className={cn(
-            "min-w-0 flex-1 truncate text-left text-sm font-medium transition-opacity duration-150",
-            expanded ? "opacity-100 delay-75" : "opacity-0",
-          )}
-          aria-hidden={!expanded}
-        >
-          {user.name}
-        </span>
-      </button>
-    </PopoverTrigger>
-  );
-
   return (
     <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
-      {expanded ? (
-        triggerButton
-      ) : (
-        <Tooltip delayDuration={200}>
-          <TooltipTrigger asChild>{triggerButton}</TooltipTrigger>
-          <TooltipContent side="right" sideOffset={8}>
-            {user.name}
-          </TooltipContent>
-        </Tooltip>
-      )}
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Account: ${user.name}`}
+          className="inline-flex size-[30px] shrink-0 cursor-pointer items-center justify-center rounded-md outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover"
+        >
+          <Avatar className="size-6 rounded-full">
+            <AvatarImage alt="" src={user.avatar} />
+            <AvatarFallback className="rounded-full bg-hover text-[10px] font-medium text-fg-muted">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+        </button>
+      </PopoverTrigger>
 
       <PopoverContent
-        side="right"
+        side="bottom"
         align="end"
-        sideOffset={12}
-        className="w-72 rounded-xl p-2 shadow-xl"
+        sideOffset={6}
+        className="w-72 rounded-lg p-1.5 shadow-[var(--shadow-pop)]"
       >
         {/* 身份块 */}
         <div className="flex items-center gap-3 rounded-lg p-2">
           <div className="relative">
-            <Avatar className="h-10 w-10 rounded-md border">
+            <Avatar className="h-9 w-9 rounded-full">
               <AvatarImage alt={user.name} src={user.avatar} />
-              <AvatarFallback className="rounded-md text-xs">
+              <AvatarFallback className="rounded-full text-xs">
                 {initials}
               </AvatarFallback>
             </Avatar>
             <span
               aria-hidden
-              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-emerald-500"
+              className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-background bg-accent-success"
             />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <span className="truncate text-[15px] font-semibold leading-tight">
+              <span className="truncate text-[14px] font-semibold leading-tight">
                 {user.name}
               </span>
               {user.role && (
@@ -268,9 +235,9 @@ export function NavUserDockTrigger({
           <div className="eyebrow mb-1.5">Workspace</div>
           <button
             type="button"
-            className="flex w-full cursor-pointer items-center gap-2 rounded-md border bg-bg-elevated px-1.5 py-1.5 text-left transition-colors hover:bg-accent/40"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-md border px-1.5 py-1.5 text-left transition-colors hover:bg-hover"
           >
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-brand-signal text-[9px] font-bold text-background">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded bg-brand-signal text-[9px] font-bold text-primary-foreground">
               {(user.workspace ?? "A").charAt(0).toUpperCase()}
             </span>
             <span className="min-w-0 flex-1 truncate font-mono text-xs">
