@@ -745,9 +745,10 @@ await runBrowserTest(
         .waitFor();
       assert.equal(
         await page
-          .getByRole("tab", { name: "Overview", exact: true })
-          .getAttribute("aria-selected"),
-        "true",
+          .getByRole("navigation", { name: "Context" })
+          .getByRole("link", { name: "Overview", exact: true })
+          .getAttribute("aria-current"),
+        "page",
       );
       assert.equal(
         await page
@@ -766,9 +767,10 @@ await runBrowserTest(
         .waitFor();
       assert.equal(
         await page
-          .getByRole("tab", { name: "Pipelines", exact: true })
-          .getAttribute("aria-selected"),
-        "true",
+          .getByRole("navigation", { name: "Context" })
+          .getByRole("link", { name: "Pipelines", exact: true })
+          .getAttribute("aria-current"),
+        "page",
       );
       assert.equal(
         await page
@@ -958,7 +960,10 @@ await runBrowserTest(
       const artifactURL = page.url();
       await page
         .getByRole("banner")
-        .getByRole("button", { name: "Organizations", exact: true })
+        .getByRole("button", { name: "Arcentra: switch", exact: true })
+        .click();
+      await page
+        .getByRole("menuitem", { name: "Organizations", exact: true })
         .click();
       await page.waitForURL(`${base}/organizations`);
       await page

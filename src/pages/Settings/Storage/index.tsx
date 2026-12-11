@@ -144,7 +144,9 @@ function StorageWorkspace({ headless }: { headless: boolean }) {
   return (
     <section
       className={
-        headless ? "min-w-0 space-y-4" : "flex-1 min-w-0 space-y-6 p-4 md:p-8"
+        headless
+          ? "min-w-0 space-y-4"
+          : "flex-1 min-w-0 space-y-6 px-4 py-5 md:px-7 md:py-6"
       }
     >
       {!headless && (

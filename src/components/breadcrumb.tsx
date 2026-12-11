@@ -1,287 +1,472 @@
 /**
- * 面包屑导航组件
+ * 上下文面包屑：顶部一行细字，标明「我在哪」。
+ * 带 ▾ 的段可以点开，在同级对象之间切换（工作区入口、项目、流水线、最近运行）。
  */
 
-import { useState, useEffect, useRef } from "react";
-import { useLocation, Link } from "react-router-dom";
-import { ChevronRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Apis } from "@/api";
+import { APP_LOGO_ICON } from "@/constants/assets";
+import { listProjects } from "@/api/project";
+import { listPipelines, listRuns } from "@/api/pipeline";
+import type { RunStatus } from "@/api/pipeline/types";
+import { useApiResource } from "@/hooks/use-api-resource";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ShellProvider, useShell } from "@/components/shell/shell-provider";
+import { useWorkspaceSections } from "@/components/shell/use-shell-context";
+import {
+  PROJECT_SECTIONS,
+  SECURE_TABS,
+  SETTINGS_SECTIONS,
+} from "@/components/shell/route-context";
+import { RunDot, runLabel, shortAgo } from "@/components/shell/run-dot";
 
-interface BreadcrumbItem {
-  title: string;
-  url?: string;
+type MenuKind =
+  | { type: "workspace" }
+  | { type: "projects"; currentId: string }
+  | { type: "pipelines"; projectId: string; currentId: string }
+  | { type: "runs"; projectId: string; pipelineId: string; currentId?: string };
+
+interface Crumb {
+  label: string;
+  to?: string;
+  mono?: boolean;
+  menu?: MenuKind;
 }
 
-interface BreadcrumbProps {
-  className?: string;
-}
-
-// 路由到页面标题的映射
-const routeTitleMap: Record<string, string> = {
+/** 扁平路由的页面名（不在上下文里单独建模的那些）。 */
+const PAGE_TITLES: Record<string, string> = {
   "/": "Overview",
   "/projects": "Projects",
   "/organizations": "Organizations",
   "/build": "Build",
   "/deploy": "Deploy",
   "/observe": "Observe",
-  "/secure": "Secure",
   "/agents": "Agents",
   "/users": "Users",
   "/roles": "Roles",
+  "/permissions": "Permissions",
   "/access": "Access",
-  "/settings": "Settings",
-  "/general-settings": "General Settings",
+  "/general-settings": "General settings",
   "/settings/notifications": "Notifications",
+  "/settings/system-info": "System information",
+  "/settings/storage": "Storage",
   "/identity-integration": "Identity",
-  "/settings/system-info": "System Information",
   "/inbox": "Inbox",
-  "/workspace/:workspaceName/chat": "Chat",
-  "/workspace/:workspaceName/history": "History",
+  "/account": "Account",
 };
 
-// 一级菜单配置（与 AppDock 保持一致）
-const mainMenuItems = [
-  { title: "Projects", url: "/projects" },
-  { title: "Organizations", url: "/organizations" },
-  { title: "Build", url: "/build" },
-  { title: "Deploy", url: "/deploy" },
-  { title: "Agents", url: "/agents" },
-  { title: "Observe", url: "/observe" },
-  { title: "Secure", url: "/secure" },
-  { title: "Settings", url: "/settings" },
-];
-
-const flatRouteToMenu: Record<string, { parent: string; parentUrl: string }> = {
-  "/access": { parent: "Secure", parentUrl: "/secure" },
-  "/users": { parent: "Secure", parentUrl: "/secure" },
-  "/roles": { parent: "Secure", parentUrl: "/secure" },
-  "/identity-integration": { parent: "Settings", parentUrl: "/settings" },
-  "/general-settings": { parent: "Settings", parentUrl: "/settings" },
-  "/settings/notifications": { parent: "Settings", parentUrl: "/settings" },
-  "/settings/system-info": { parent: "Settings", parentUrl: "/settings" },
-};
-
-// Agent 名称缓存，避免重复请求
-const agentNameCache = new Map<string, string>();
-
-export function Breadcrumb({ className }: BreadcrumbProps) {
-  const location = useLocation();
-  const pathname = location.pathname;
-  const [agentName, setAgentName] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const currentAgentIdRef = useRef<string | null>(null);
-
-  // 提取路由参数
-  const agentMatch = pathname.match(/^\/agents\/([^/]+)$/);
-  const projectMatch = pathname.match(/^\/projects\/([^/]+)/);
-
-  // 加载 agent 名称
-  useEffect(() => {
-    if (agentMatch) {
-      const agentId = agentMatch[1];
-
-      // 如果 ID 没有变化，跳过
-      if (currentAgentIdRef.current === agentId) {
-        return;
-      }
-
-      currentAgentIdRef.current = agentId;
-
-      // 检查缓存
-      if (agentNameCache.has(agentId)) {
-        setAgentName(agentNameCache.get(agentId) || null);
-        setLoading(false);
-        return;
-      }
-
-      // API 层面已经有请求去重机制，所以这里可以直接请求
-      // 即使 Detail 页面也在请求，API 层面会确保只请求一次
-      setLoading(true);
-      Apis.agent
-        .getAgentById(agentId)
-        .then((agent) => {
-          // 确保 ID 仍然匹配（防止快速切换路由导致的状态混乱）
-          if (currentAgentIdRef.current === agentId) {
-            const name = agent.agentName;
-            agentNameCache.set(agentId, name);
-            setAgentName(name);
-          }
-        })
-        .catch(() => {
-          if (currentAgentIdRef.current === agentId) {
-            setAgentName(null);
-          }
-        })
-        .finally(() => {
-          if (currentAgentIdRef.current === agentId) {
-            setLoading(false);
-          }
-        });
-    } else {
-      currentAgentIdRef.current = null;
-      setAgentName(null);
-    }
-  }, [pathname, agentMatch]);
-
-  const projectName = projectMatch?.[1] ?? null;
-
-  // 生成面包屑项
-  const generateBreadcrumbs = (): BreadcrumbItem[] => {
-    const items: BreadcrumbItem[] = [];
-
-    // Overview / Dashboard 页面
-    if (pathname === "/") {
-      return [{ title: "Overview" }];
-    }
-
-    // Copilot 对话页（需在匹配一级菜单之前处理）
-    if (pathname.match(/^\/workspace\/[^/]+\/chat$/)) {
-      const match = pathname.match(/^\/workspace\/([^/]+)\/chat$/);
-      if (match) {
-        const [, workspaceName] = match;
-        // 一级 "Copilot"，链接到对话页
-        items.push({
-          title: "Copilot",
-          url: `/workspace/${workspaceName}/chat`,
-        });
-        // Stateless analysis does not interpret legacy query parameters as conversation data.
-        items.push({ title: "Read-only analysis" });
-      }
-      return items;
-    }
-
-    // 如果是 inbox 或其他独立页面
-    if (pathname === "/inbox") {
-      return [{ title: "Inbox" }];
-    }
-
-    // 检查是否为需要映射到父菜单的扁平路由
-    const flatMapping = flatRouteToMenu[pathname];
-    if (flatMapping) {
-      const pageTitle = routeTitleMap[pathname];
-      items.push({ title: flatMapping.parent, url: flatMapping.parentUrl });
-      if (pageTitle) items.push({ title: pageTitle });
-      return items;
-    }
-
-    // 查找匹配的一级菜单
-    const matchedMenu = mainMenuItems.find((menu) =>
-      pathname.startsWith(menu.url),
-    );
-
-    // 如果没有匹配的一级菜单，显示路径作为标题
-    if (!matchedMenu) {
-      const pageTitle = routeTitleMap[pathname];
-      if (pageTitle) return [{ title: pageTitle }];
-      return [];
-    }
-
-    // 添加一级菜单
-    items.push({
-      title: matchedMenu.title,
-      url: matchedMenu.url,
-    });
-
-    if (/^\/organizations\/[^/]+$/.test(pathname)) {
-      items.push({ title: "Organization settings" });
-      return items;
-    }
-
-    // 如果是项目详情页
-    if (pathname.match(/^\/projects\/[^/]+$/)) {
-      items.push({ title: "Overview", url: "/projects" });
-      items.push({ title: projectName || "Project Detail" });
-      return items;
-    }
-
-    // 如果是项目子页面
-    if (pathname.match(/^\/projects\/[^/]+\//)) {
-      const parts = pathname.split("/").filter(Boolean);
-      if (parts.length >= 3) {
-        items.push({ title: "Overview", url: "/projects" });
-        items.push({ title: projectName || "Project Detail" });
-        const subPage = parts[2];
-        const subPageTitle = subPage.charAt(0).toUpperCase() + subPage.slice(1);
-        items.push({ title: subPageTitle });
-      }
-      return items;
-    }
-
-    // 如果是 agent 详情页
-    if (pathname.match(/^\/agents\/[^/]+$/)) {
-      items.push({ title: "Overview", url: "/agents" });
-      items.push({
-        title: loading ? "Loading..." : agentName || "Agent Detail",
-      });
-      return items;
-    }
-
-    // 如果是 pipeline 详情页
-    if (pathname.match(/^\/projects\/[^/]+\/pipelines\/[^/]+$/)) {
-      items.push({ title: "Overview", url: "/projects" });
-      items.push({ title: projectName || "Project Detail" });
-      items.push({ title: "Pipelines" });
-      items.push({ title: "Pipeline Detail" });
-      return items;
-    }
-
-    // 如果是 pipeline history
-    if (pathname.match(/^\/projects\/[^/]+\/pipelines\/runs$/)) {
-      items.push({ title: "Overview", url: "/projects" });
-      items.push({ title: projectName || "Project Detail" });
-      items.push({ title: "Pipeline History" });
-      return items;
-    }
-
-    // 其他页面，从映射中获取标题
-    const pageTitle = routeTitleMap[pathname];
-    if (pageTitle && pageTitle !== matchedMenu.title) {
-      items.push({ title: pageTitle });
-    }
-
-    return items;
+function useCrumbs(): Crumb[] {
+  const shell = useShell();
+  const { pathname } = useLocation();
+  const root: Crumb = {
+    label: "Arcentra",
+    to: "/",
+    menu: { type: "workspace" },
   };
+  if (!shell) return [root];
+  const route = shell.route;
 
-  const breadcrumbs = generateBreadcrumbs();
-
-  // 如果没有面包屑项，不显示
-  if (breadcrumbs.length === 0) {
-    return null;
+  switch (route.kind) {
+    case "project": {
+      const base = `/projects/${encodeURIComponent(route.projectId)}`;
+      const crumbs: Crumb[] = [
+        root,
+        { label: "Projects", to: "/projects" },
+        {
+          label: shell.projectName ?? "Project",
+          to: base,
+          menu: { type: "projects", currentId: route.projectId },
+        },
+      ];
+      const section = PROJECT_SECTIONS.find((s) => s.slug === route.section);
+      if (section && section.slug) {
+        crumbs.push({ label: section.label, to: `${base}/${section.slug}` });
+      }
+      if (route.pipelineId) {
+        crumbs.push({
+          label: shell.pipelineName ?? "Pipeline",
+          to: `${base}/pipelines/${encodeURIComponent(route.pipelineId)}`,
+          mono: true,
+          menu: {
+            type: "pipelines",
+            projectId: route.projectId,
+            currentId: route.pipelineId,
+          },
+        });
+        if (route.runId) {
+          crumbs.push({
+            label: runLabel(route.runId),
+            mono: true,
+            menu: {
+              type: "runs",
+              projectId: route.projectId,
+              pipelineId: route.pipelineId,
+              currentId: route.runId,
+            },
+          });
+        }
+      }
+      return crumbs;
+    }
+    case "agent":
+      return [
+        root,
+        { label: "Agents", to: "/agents" },
+        { label: shell.agentName ?? "Agent" },
+      ];
+    case "organization":
+      return [
+        root,
+        { label: "Organizations", to: "/organizations" },
+        { label: "Organization settings" },
+      ];
+    case "secure": {
+      const tab = SECURE_TABS.find((t) => t.id === route.tab);
+      return [
+        root,
+        { label: "Secure", to: "/secure" },
+        ...(tab && tab.id !== "overview" ? [{ label: tab.label }] : []),
+      ];
+    }
+    case "settings": {
+      const section = SETTINGS_SECTIONS.find((s) => s.id === route.section);
+      return [
+        root,
+        { label: "Settings", to: "/settings" },
+        ...(section && section.id !== "general"
+          ? [{ label: section.label }]
+          : []),
+      ];
+    }
+    case "copilot":
+      return [root, { label: "Copilot" }, { label: "Read-only analysis" }];
+    default: {
+      const title = PAGE_TITLES[pathname];
+      return title ? [root, { label: title }] : [root];
+    }
   }
+}
 
+function MenuRow({
+  children,
+  current,
+  meta,
+  dot,
+  mono,
+  onSelect,
+}: {
+  children: ReactNode;
+  current?: boolean;
+  meta?: string;
+  dot?: RunStatus;
+  mono?: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <DropdownMenuItem
+      onSelect={onSelect}
+      aria-current={current ? "true" : undefined}
+      className="h-8 gap-2 rounded-[5px] px-2 text-[13px]"
+    >
+      {dot ? (
+        <RunDot status={dot} />
+      ) : (
+        <span aria-hidden className="size-[7px] shrink-0" />
+      )}
+      <span
+        className={cn(
+          "truncate",
+          mono && "font-mono",
+          current && "font-semibold",
+        )}
+      >
+        {children}
+      </span>
+      {(meta || current) && (
+        <span className="ml-auto pl-4 text-xs text-fg-subtle">
+          {meta || "current"}
+        </span>
+      )}
+    </DropdownMenuItem>
+  );
+}
+
+function MenuStatus({ children }: { children: ReactNode }) {
+  return <p className="px-2 py-2 text-xs text-fg-subtle">{children}</p>;
+}
+
+function WorkspaceMenu() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const sections = useWorkspaceSections();
+  return (
+    <>
+      <DropdownMenuLabel className="px-2 pt-1.5 pb-1 text-[11px] font-normal text-fg-subtle">
+        Workspace
+      </DropdownMenuLabel>
+      {sections.map((s) => (
+        <MenuRow
+          key={s.url}
+          current={
+            s.url === "/" ? pathname === "/" : pathname.startsWith(s.url)
+          }
+          onSelect={() => navigate(s.url)}
+        >
+          {s.title}
+        </MenuRow>
+      ))}
+      <DropdownMenuSeparator className="bg-border" />
+      <MenuRow onSelect={() => navigate("/organizations")}>
+        Organizations
+      </MenuRow>
+      <MenuRow onSelect={() => navigate("/account")}>Account</MenuRow>
+    </>
+  );
+}
+
+function ProjectsMenu({ currentId }: { currentId: string }) {
+  const navigate = useNavigate();
+  const projects = useApiResource("shell:menu:projects", (signal) =>
+    listProjects({ pageSize: 20 }, signal),
+  );
+  const list = projects.data?.list ?? [];
+  return (
+    <>
+      <DropdownMenuLabel className="px-2 pt-1.5 pb-1 text-[11px] font-normal text-fg-subtle">
+        Projects
+      </DropdownMenuLabel>
+      {projects.error && !projects.data ? (
+        <MenuStatus>Projects unavailable</MenuStatus>
+      ) : !projects.data ? (
+        <MenuStatus>Loading…</MenuStatus>
+      ) : list.length === 0 ? (
+        <MenuStatus>No projects</MenuStatus>
+      ) : (
+        list.map((p) => (
+          <MenuRow
+            key={p.projectId}
+            current={p.projectId === currentId}
+            onSelect={() =>
+              navigate(`/projects/${encodeURIComponent(p.projectId)}`)
+            }
+          >
+            {p.displayName || p.name}
+          </MenuRow>
+        ))
+      )}
+      <DropdownMenuSeparator className="bg-border" />
+      <MenuRow onSelect={() => navigate("/projects")}>All projects</MenuRow>
+    </>
+  );
+}
+
+function PipelinesMenu({
+  projectId,
+  currentId,
+}: {
+  projectId: string;
+  currentId: string;
+}) {
+  const navigate = useNavigate();
+  const pipelines = useApiResource(
+    `shell:menu:pipelines:${projectId}`,
+    (signal) => listPipelines({ projectId, pageSize: 20 }, signal),
+  );
+  const base = `/projects/${encodeURIComponent(projectId)}/pipelines`;
+  const list = pipelines.data?.list ?? [];
+  return (
+    <>
+      <DropdownMenuLabel className="px-2 pt-1.5 pb-1 text-[11px] font-normal text-fg-subtle">
+        Pipelines
+      </DropdownMenuLabel>
+      {pipelines.error && !pipelines.data ? (
+        <MenuStatus>Pipelines unavailable</MenuStatus>
+      ) : !pipelines.data ? (
+        <MenuStatus>Loading…</MenuStatus>
+      ) : list.length === 0 ? (
+        <MenuStatus>No pipelines</MenuStatus>
+      ) : (
+        list.map((p) => (
+          <MenuRow
+            key={p.pipelineId}
+            mono
+            dot={p.status}
+            current={p.pipelineId === currentId}
+            onSelect={() =>
+              navigate(`${base}/${encodeURIComponent(p.pipelineId)}`)
+            }
+          >
+            {p.name}
+          </MenuRow>
+        ))
+      )}
+    </>
+  );
+}
+
+function RunsMenu({
+  projectId,
+  pipelineId,
+  currentId,
+}: {
+  projectId: string;
+  pipelineId: string;
+  currentId?: string;
+}) {
+  const navigate = useNavigate();
+  const runs = useApiResource(`shell:menu:runs:${pipelineId}`, (signal) =>
+    listRuns(pipelineId, { page: 1 }, signal),
+  );
+  const base = `/projects/${encodeURIComponent(projectId)}/pipelines/${encodeURIComponent(pipelineId)}`;
+  const list = runs.data?.list.slice(0, 6) ?? [];
+  return (
+    <>
+      <DropdownMenuLabel className="px-2 pt-1.5 pb-1 text-[11px] font-normal text-fg-subtle">
+        Recent runs
+      </DropdownMenuLabel>
+      {runs.error && !runs.data ? (
+        <MenuStatus>Runs unavailable</MenuStatus>
+      ) : !runs.data ? (
+        <MenuStatus>Loading…</MenuStatus>
+      ) : list.length === 0 ? (
+        <MenuStatus>No runs</MenuStatus>
+      ) : (
+        list.map((r) => (
+          <MenuRow
+            key={r.runId}
+            mono
+            dot={r.status}
+            current={r.runId === currentId}
+            meta={shortAgo(r.startTime)}
+            onSelect={() =>
+              navigate(`${base}?run=${encodeURIComponent(r.runId)}`)
+            }
+          >
+            {runLabel(r.runId)}
+          </MenuRow>
+        ))
+      )}
+    </>
+  );
+}
+
+function CrumbMenu({ crumb, isLast }: { crumb: Crumb; isLast: boolean }) {
+  const [open, setOpen] = useState(false);
+  const menu = crumb.menu!;
+  return (
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={`${crumb.label}: switch`}
+          className={cn(
+            "flex h-7 min-w-0 items-center gap-1 rounded-md px-2 transition-colors hover:bg-hover data-[state=open]:bg-hover",
+            isLast ? "font-medium text-foreground" : "text-fg-muted",
+          )}
+        >
+          {menu.type === "workspace" && (
+            <img
+              src={APP_LOGO_ICON}
+              alt=""
+              className="mr-1 size-[18px] shrink-0"
+            />
+          )}
+          <span
+            className={cn(
+              "truncate",
+              crumb.mono && "font-mono",
+              menu.type === "workspace" && "max-sm:hidden",
+            )}
+          >
+            {crumb.label}
+          </span>
+          <ChevronDown aria-hidden className="size-3 shrink-0 opacity-60" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        align="start"
+        sideOffset={6}
+        className="max-h-[60vh] min-w-[240px] overflow-y-auto rounded-lg p-1 shadow-[var(--shadow-pop)]"
+      >
+        {menu.type === "workspace" && <WorkspaceMenu />}
+        {menu.type === "projects" && (
+          <ProjectsMenu currentId={menu.currentId} />
+        )}
+        {menu.type === "pipelines" && (
+          <PipelinesMenu
+            projectId={menu.projectId}
+            currentId={menu.currentId}
+          />
+        )}
+        {menu.type === "runs" && (
+          <RunsMenu
+            projectId={menu.projectId}
+            pipelineId={menu.pipelineId}
+            currentId={menu.currentId}
+          />
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+function BreadcrumbTrail({ className }: { className?: string }) {
+  const crumbs = useCrumbs();
   return (
     <nav
-      className={cn("flex items-center gap-2 text-sm", className)}
       aria-label="Breadcrumb"
+      className={cn("min-w-0 text-[13px]", className)}
     >
-      <ol className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-        {breadcrumbs.map((item, index) => {
-          const isLast = index === breadcrumbs.length - 1;
-
+      <ol className="flex min-w-0 flex-nowrap items-center">
+        {crumbs.map((crumb, index) => {
+          const isLast = index === crumbs.length - 1;
           return (
             <li
-              key={index}
-              className="flex min-w-0 max-w-full items-center gap-2"
+              key={`${index}-${crumb.label}`}
+              className={cn(
+                "flex items-center",
+                index === 0 ? "shrink-0" : "min-w-0",
+                // 窄屏只留首段和当前段，中间各段收起，避免挤在一起。
+                index > 0 && !isLast && "max-sm:hidden",
+              )}
             >
               {index > 0 && (
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" />
+                <span aria-hidden className="px-0.5 text-border-strong">
+                  /
+                </span>
               )}
-              {isLast ? (
-                <span className="min-w-0 truncate font-medium text-foreground">
-                  {item.title}
-                </span>
-              ) : item.url ? (
-                <Link
-                  to={item.url}
-                  className="min-w-0 truncate text-muted-foreground hover:text-foreground transition-colors"
+              {crumb.menu ? (
+                <CrumbMenu crumb={crumb} isLast={isLast} />
+              ) : isLast || !crumb.to ? (
+                <span
+                  aria-current={isLast ? "page" : undefined}
+                  className={cn(
+                    "min-w-0 truncate px-2",
+                    isLast ? "font-medium text-foreground" : "text-fg-muted",
+                    crumb.mono && "font-mono",
+                  )}
                 >
-                  {item.title}
-                </Link>
-              ) : (
-                <span className="min-w-0 truncate text-muted-foreground">
-                  {item.title}
+                  {crumb.label}
                 </span>
+              ) : (
+                <Link
+                  to={crumb.to}
+                  className={cn(
+                    "flex h-7 min-w-0 items-center rounded-md px-2 text-fg-muted transition-colors hover:bg-hover hover:text-foreground",
+                    crumb.mono && "font-mono",
+                  )}
+                >
+                  <span className="truncate">{crumb.label}</span>
+                </Link>
               )}
             </li>
           );
@@ -289,4 +474,17 @@ export function Breadcrumb({ className }: BreadcrumbProps) {
       </ol>
     </nav>
   );
+}
+
+export function Breadcrumb({ className }: { className?: string }) {
+  const shell = useShell();
+  // 外壳之外单独渲染（测试、独立页）时自带上下文。
+  if (!shell) {
+    return (
+      <ShellProvider>
+        <BreadcrumbTrail className={className} />
+      </ShellProvider>
+    );
+  }
+  return <BreadcrumbTrail className={className} />;
 }

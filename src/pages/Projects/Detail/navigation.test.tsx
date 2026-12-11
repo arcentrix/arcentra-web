@@ -95,10 +95,6 @@ describe("project overview navigation semantics", () => {
       expect(screen.getByLabelText("Current route")).toHaveTextContent(
         /^\/projects\/project-1$/,
       );
-      expect(screen.getByRole("tab", { name: "Overview" })).toHaveAttribute(
-        "aria-selected",
-        "true",
-      );
       expect(
         screen.queryByRole("heading", { name: "Pipeline workspace" }),
       ).not.toBeInTheDocument();
@@ -109,10 +105,6 @@ describe("project overview navigation semantics", () => {
       ).toBeInTheDocument();
       expect(screen.getByLabelText("Current route")).toHaveTextContent(
         /^\/projects\/project-1\/pipelines$/,
-      );
-      expect(screen.getByRole("tab", { name: "Pipelines" })).toHaveAttribute(
-        "aria-selected",
-        "true",
       );
       expect(
         screen.queryByRole("heading", { name: "Pipeline definitions" }),

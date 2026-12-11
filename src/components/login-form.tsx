@@ -308,7 +308,7 @@ export function LoginForm({
           {providers.length > 0 && (
             <>
               {/* OR separator */}
-              <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.08em] text-fg-subtle">
+              <div className="flex items-center gap-3 text-[12px] text-fg-subtle">
                 <div className="h-px flex-1 bg-border" />
                 <span>Or</span>
                 <div className="h-px flex-1 bg-border" />

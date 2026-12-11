@@ -570,7 +570,11 @@ export async function runHonestyJourney({
       narrowSettings = await readAfter(
         page,
         `/project/${encodeURIComponent(projectId)}/settings`,
-        () => page.getByRole("tab", { name: "Settings", exact: true }).click(),
+        () =>
+          page
+            .getByRole("navigation", { name: "Context" })
+            .getByRole("link", { name: "Settings", exact: true })
+            .click(),
         envelope,
       );
     },
@@ -593,7 +597,11 @@ export async function runHonestyJourney({
   const members = await readAfter(
     page,
     `/project/${encodeURIComponent(projectId)}/members`,
-    () => page.getByRole("tab", { name: "Members", exact: true }).click(),
+    () =>
+      page
+        .getByRole("navigation", { name: "Context" })
+        .getByRole("link", { name: "Members", exact: true })
+        .click(),
     envelope,
   );
   await assertMemberSnapshot(page, members, projectId);
@@ -606,7 +614,11 @@ export async function runHonestyJourney({
   const secrets = await readAfter(
     page,
     `/project/${encodeURIComponent(projectId)}/secrets`,
-    () => page.getByRole("tab", { name: "Secrets", exact: true }).click(),
+    () =>
+      page
+        .getByRole("navigation", { name: "Context" })
+        .getByRole("link", { name: "Secrets", exact: true })
+        .click(),
     envelope,
   );
   await assertSecretSnapshot(page, secrets, projectId);
@@ -614,7 +626,9 @@ export async function runHonestyJourney({
     page,
     output,
     "secrets",
-    page.getByRole("tab", { name: "Settings", exact: true }),
+    page
+      .getByRole("navigation", { name: "Context" })
+      .getByRole("link", { name: "Settings", exact: true }),
   );
   await page.getByRole("button", { name: "Inbox", exact: true }).click();
   await checkInbox(page);

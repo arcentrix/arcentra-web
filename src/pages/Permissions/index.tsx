@@ -218,7 +218,7 @@ export default function PermissionsPage() {
 
   return (
     <>
-      <section className="flex flex-1 flex-col gap-4 p-4 md:gap-8 md:p-8">
+      <section className="flex flex-1 flex-col gap-4 px-4 py-5 md:gap-6 md:px-7 md:py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="text-3xl font-bold tracking-tight">

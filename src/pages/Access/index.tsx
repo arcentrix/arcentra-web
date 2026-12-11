@@ -46,7 +46,7 @@ const accessItems = [
 
 export default function AccessPage() {
   return (
-    <div className="flex-1 space-y-6 p-4 md:p-8 pt-6">
+    <div className="flex-1 space-y-6 px-4 py-5 md:px-7 md:py-6 pt-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-3xl font-bold tracking-tight flex items-center gap-3">

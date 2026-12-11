@@ -202,7 +202,7 @@ function StatCard({
 }) {
   return (
     <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-      <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+      <span className="text-[12px] text-fg-subtle">
         {label}
       </span>
       {loading ? (
@@ -563,7 +563,7 @@ export default function AgentsOverview() {
 
   return (
     <>
-      <section className="flex flex-1 flex-col gap-6 p-8">
+      <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
 
         {/* 页头 */}
         <PageHeader
@@ -634,7 +634,7 @@ export default function AgentsOverview() {
               type="button"
               onClick={() => setActiveTab(tab)}
               className={
-                "pb-2.5 pt-1 px-3 font-mono text-[12px] uppercase tracking-[0.06em] transition-colors " +
+                "pb-2.5 pt-1 px-3 text-[12px] transition-colors" +
                 (activeTab === tab
                   ? "border-b-2 border-brand-signal text-foreground"
                   : "text-fg-muted hover:text-foreground")

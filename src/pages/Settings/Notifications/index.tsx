@@ -16,7 +16,7 @@ export default function NotificationsPage({
       className={
         headless
           ? "flex flex-col gap-4"
-          : "flex-1 flex flex-col gap-6 p-4 md:p-8 pt-6"
+          : "flex-1 flex flex-col gap-6 px-4 py-5 md:px-7 md:py-6 pt-6"
       }
     >
       {!headless && (

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 export default function Copilot() {
   const location = useLocation();
   return (
-    <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 p-4 md:p-8">
+    <section className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
       <PageHeader
         eyebrow="copilot / read-only analysis"
         title="Copilot"

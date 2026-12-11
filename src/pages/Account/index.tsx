@@ -634,7 +634,7 @@ const PLACEHOLDER_HISTORY = [
   { when: "12 days ago", where: "172.16.4.9 · unknown", tone: "fail" as const, note: "blocked · geo policy" },
 ];
 
-const thCell = "px-4 py-2.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.06em] text-fg-muted text-left";
+const thCell = "px-4 py-2.5 text-[12px] font-medium text-fg-muted text-left";
 const tdCell = "px-4 py-3 align-middle";
 
 function SessionsSection() {
@@ -974,7 +974,7 @@ const AccountPage: FC = () => {
         "member");
 
   return (
-    <section className="flex flex-1 flex-col gap-6 p-8">
+    <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
       <PageHeader
         eyebrow="account / personal"
         title="Account"

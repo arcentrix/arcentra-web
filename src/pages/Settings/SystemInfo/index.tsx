@@ -182,7 +182,7 @@ export default function SystemInfoPage({
     setDrawerOpen(true);
   };
 
-  const outer = headless ? "flex flex-col gap-4" : "flex-1 flex flex-col gap-4 p-4 md:p-8 pt-6";
+  const outer = headless ? "flex flex-col gap-4" : "flex-1 flex flex-col gap-4 px-4 py-5 md:px-7 md:py-6 pt-6";
 
   /* ── Loading state ─────────────────────────────────────────── */
   if (loading) {
@@ -442,7 +442,7 @@ export default function SystemInfoPage({
             <div className="mt-6 space-y-6">
               <div className="space-y-4">
                 <div>
-                  <label className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                  <label className="text-[12px] text-fg-subtle">
                     Version
                   </label>
                   <p className="mt-1 font-mono text-[13px]">
@@ -450,7 +450,7 @@ export default function SystemInfoPage({
                   </p>
                 </div>
                 <div>
-                  <label className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                  <label className="text-[12px] text-fg-subtle">
                     Type
                   </label>
                   <div className="mt-1">
@@ -463,7 +463,7 @@ export default function SystemInfoPage({
                   </div>
                 </div>
                 <div>
-                  <label className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                  <label className="text-[12px] text-fg-subtle">
                     Status
                   </label>
                   <div className="mt-1 flex items-center gap-2">
@@ -475,7 +475,7 @@ export default function SystemInfoPage({
                 </div>
                 {selectedPlugin.description && (
                   <div>
-                    <label className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                    <label className="text-[12px] text-fg-subtle">
                       Description
                     </label>
                     <p className="mt-1 text-[13px] text-fg-muted">
@@ -485,7 +485,7 @@ export default function SystemInfoPage({
                 )}
                 {selectedPlugin.author && (
                   <div>
-                    <label className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                    <label className="text-[12px] text-fg-subtle">
                       Author
                     </label>
                     <p className="mt-1 text-[13px]">{selectedPlugin.author}</p>
@@ -493,7 +493,7 @@ export default function SystemInfoPage({
                 )}
                 {selectedPlugin.repository && (
                   <div>
-                    <label className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                    <label className="text-[12px] text-fg-subtle">
                       Repository
                     </label>
                     <a

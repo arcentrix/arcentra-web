@@ -235,7 +235,7 @@ export default function AgentsDetail() {
 
   if (loading) {
     return (
-      <section className="flex flex-1 flex-col gap-6 p-8">
+      <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
         {/* 面包屑骨架 */}
         <div className="flex items-center gap-2">
           <Skeleton className="h-4 w-16" />
@@ -284,7 +284,7 @@ export default function AgentsDetail() {
 
   return (
     <>
-      <section className="flex flex-1 flex-col gap-6 p-8">
+      <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
 
         {/* 面包屑 */}
         <nav className="flex items-center gap-1.5 font-mono text-[11px] text-fg-muted">
@@ -329,7 +329,7 @@ export default function AgentsDetail() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {/* 状态 */}
           <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+            <span className="text-[12px] text-fg-subtle">
               Status
             </span>
             <div className="flex items-center gap-2">
@@ -345,7 +345,7 @@ export default function AgentsDetail() {
 
           {/* 启用状态 */}
           <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+            <span className="text-[12px] text-fg-subtle">
               Scheduling
             </span>
             <span className="reading font-mono text-[24px] font-semibold leading-none tabular-nums text-foreground">
@@ -358,7 +358,7 @@ export default function AgentsDetail() {
 
           {/* 版本 */}
           <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+            <span className="text-[12px] text-fg-subtle">
               Version
             </span>
             <span className="reading font-mono text-[24px] font-semibold leading-none tabular-nums text-foreground">
@@ -369,7 +369,7 @@ export default function AgentsDetail() {
 
           {/* 负载 */}
           <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+            <span className="text-[12px] text-fg-subtle">
               Load
             </span>
             <span className="reading font-mono text-[24px] font-semibold leading-none tabular-nums text-foreground">
@@ -468,7 +468,7 @@ export default function AgentsDetail() {
                   <div className="flex flex-col divide-y divide-border">
                     {Object.entries(agent.labels || {}).map(([key, value]) => (
                       <div key={key} className="flex items-center gap-4 px-5 py-2.5">
-                        <span className="w-48 shrink-0 font-mono text-[11px] uppercase tracking-[0.06em] text-fg-subtle">
+                        <span className="w-48 shrink-0 text-[12px] text-fg-subtle">
                           {key}
                         </span>
                         <span className="min-w-0 truncate font-mono text-[12.5px] text-foreground">
@@ -491,7 +491,7 @@ export default function AgentsDetail() {
                 {/* 指标行 */}
                 <div className="mb-5 grid gap-4 sm:grid-cols-2">
                   <div className="flex flex-col gap-1.5 rounded-md border bg-bg-elevated px-4 py-3">
-                    <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                    <span className="text-[12px] text-fg-subtle">
                       Jobs
                     </span>
                     <span className="font-mono text-[20px] font-semibold tabular-nums text-foreground">
@@ -499,7 +499,7 @@ export default function AgentsDetail() {
                     </span>
                   </div>
                   <div className="flex flex-col gap-1.5 rounded-md border bg-bg-elevated px-4 py-3">
-                    <span className="font-mono text-[10.5px] uppercase tracking-[0.06em] text-fg-subtle">
+                    <span className="text-[12px] text-fg-subtle">
                       Last heartbeat
                     </span>
                     <span className="font-mono text-[20px] font-semibold tabular-nums text-foreground">

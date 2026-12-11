@@ -56,7 +56,7 @@ function DashboardSnapshot() {
   const agentPage = positivePage(params.get("agentPage"));
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-8">
+    <section className="flex min-w-0 flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
       <PageHeader
         eyebrow="system / overview"
         title="Control Plane"

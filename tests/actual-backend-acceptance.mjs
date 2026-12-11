@@ -652,7 +652,10 @@ await runBrowserTest(
     if (projectBuild) {
       failedRun = await executeReviewedRun(expectedCommit, false);
       setStage("failed-run-artifacts");
-      await page.getByRole("tab", { name: "Artifacts", exact: true }).click();
+      await page
+        .getByRole("navigation", { name: "Context" })
+        .getByRole("link", { name: "Artifacts", exact: true })
+        .click();
       await applyArtifactRunFilter(page, project.projectId, failedRun.runId, {
         expectEmpty: true,
       });
@@ -691,7 +694,10 @@ await runBrowserTest(
     await record("run-survives-browser-reload");
 
     setStage("artifact-filter");
-    await page.getByRole("tab", { name: "Artifacts", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Context" })
+      .getByRole("link", { name: "Artifacts", exact: true })
+      .click();
     await page.getByRole("table", { name: "Project artifacts" }).waitFor();
     const filteredArtifacts = await applyArtifactRunFilter(
       page,
@@ -853,7 +859,10 @@ await runBrowserTest(
         .getByRole("region", { name: /initial checkout$/ })
         .getByText(config.expectedCommit, { exact: true })
         .waitFor();
-      await page.getByRole("tab", { name: "Artifacts", exact: true }).click();
+      await page
+        .getByRole("navigation", { name: "Context" })
+        .getByRole("link", { name: "Artifacts", exact: true })
+        .click();
       await applyArtifactRunFilter(page, project.projectId, failedRun.runId, {
         expectEmpty: true,
       });
@@ -863,7 +872,10 @@ await runBrowserTest(
         .getByRole("region", { name: /initial checkout$/ })
         .getByText(expectedCommit, { exact: true })
         .waitFor();
-      await page.getByRole("tab", { name: "Artifacts", exact: true }).click();
+      await page
+        .getByRole("navigation", { name: "Context" })
+        .getByRole("link", { name: "Artifacts", exact: true })
+        .click();
       const persisted = await applyArtifactRunFilter(
         page,
         project.projectId,

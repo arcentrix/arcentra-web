@@ -178,7 +178,7 @@ export default function IdentityPage({
 
   const outer = headless
     ? "flex flex-col gap-4"
-    : "flex flex-1 flex-col gap-4 p-4 md:p-8 pt-6";
+    : "flex flex-1 flex-col gap-4 px-4 py-5 md:px-7 md:py-6 pt-6";
 
   /* ── Section selector (pills) ──────────────────────────────── */
   const SECTIONS = [
@@ -346,7 +346,7 @@ export default function IdentityPage({
                           <td className="px-3 py-3">
                             <Badge
                               variant="outline"
-                              className="font-mono text-[10.5px] uppercase tracking-[0.04em]"
+                              className="text-[12px]"
                             >
                               {PROVIDER_TYPE_LABELS[provider.providerType] ??
                                 provider.providerType.toUpperCase()}

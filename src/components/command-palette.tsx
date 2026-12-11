@@ -274,15 +274,15 @@ export function CommandPalette() {
   return (
     <Dialog open={paletteOpen} onOpenChange={uiShellStore.setPaletteOpen}>
       <DialogPortal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0" />
-        <DialogPrimitive.Content className="fixed left-1/2 top-[18vh] z-50 w-full max-w-2xl -translate-x-1/2 overflow-hidden rounded-lg border bg-background shadow-2xl duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95">
+        <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-[var(--scrim)] data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0" />
+        <DialogPrimitive.Content className="fixed left-1/2 top-[14vh] z-50 w-[calc(100%-2rem)] max-w-[560px] -translate-x-1/2 overflow-hidden rounded-[10px] border border-border bg-background shadow-[var(--shadow-pop)] duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 data-[state=open]:zoom-in-95 data-[state=closed]:zoom-out-95">
           <DialogPrimitive.Title className="sr-only">
             Command Palette
           </DialogPrimitive.Title>
           <DialogPrimitive.Description className="sr-only">
             Navigate to pages, open quick actions, or check integration status.
           </DialogPrimitive.Description>
-          <div className="flex items-center gap-2 border-b px-3">
+          <div className="flex items-center gap-2 border-b border-border px-3.5">
             <Search className="h-4 w-4 text-muted-foreground" />
             <input
               ref={inputRef}
@@ -294,7 +294,7 @@ export function CommandPalette() {
               }}
               onKeyDown={onKeyDown}
               placeholder="Search projects, pipelines, agents…"
-              className="h-12 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+              className="h-11 flex-1 bg-transparent text-[14px] outline-none placeholder:text-fg-subtle"
             />
             <Kbd className="hidden sm:inline-flex">esc</Kbd>
           </div>
@@ -313,7 +313,7 @@ export function CommandPalette() {
                   if (!items || items.length === 0) return null;
                   return (
                     <div key={groupName} className="mb-2 last:mb-0">
-                      <div className="eyebrow eyebrow-arrow px-2 py-1.5">
+                      <div className="px-2 pt-2 pb-1 text-[11px] text-fg-subtle">
                         {groupName}
                       </div>
                       <ul className="grid gap-0.5">
@@ -327,10 +327,10 @@ export function CommandPalette() {
                                 onMouseEnter={() => setActiveIndex(flatIndex)}
                                 onClick={() => runItem(item)}
                                 className={cn(
-                                  "flex w-full items-center gap-3 rounded-md px-2 py-2 text-left text-sm outline-none transition-colors cursor-pointer",
+                                  "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-[13px] outline-none transition-colors cursor-pointer",
                                   isActive
-                                    ? "bg-accent text-accent-foreground"
-                                    : "text-foreground hover:bg-accent/60",
+                                    ? "bg-hover text-foreground"
+                                    : "text-foreground hover:bg-hover",
                                 )}
                               >
                                 <item.icon className="h-4 w-4 shrink-0 text-muted-foreground" />

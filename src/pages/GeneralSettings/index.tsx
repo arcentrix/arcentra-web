@@ -384,7 +384,7 @@ const GeneralSettingsPage: FC<GeneralSettingsPageProps> = ({
 
   const outer = headless
     ? "flex flex-col gap-4"
-    : "flex flex-1 flex-col gap-4 p-4 pt-6 md:p-8";
+    : "flex flex-1 flex-col gap-4 px-4 py-5 md:px-7 md:py-6";
 
   return (
     <div className={outer}>

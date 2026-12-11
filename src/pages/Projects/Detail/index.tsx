@@ -2,13 +2,11 @@ import { repositoryAddress } from "@/lib/repository-address";
 import { useCallback, useEffect, useState } from "react";
 import authStore from "@/store/auth";
 import userStore from "@/store/user";
-import { Outlet, useLocation, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, GitBranch, Play } from "lucide-react";
+import { Outlet, useNavigate, useParams } from "react-router-dom";
+import { GitBranch, Play } from "lucide-react";
 import { getProject } from "@/api/project";
 import { useApiResource } from "@/hooks/use-api-resource";
 import { Button } from "@/components/ui/button";
-import { ProjectTabs } from "@/components/project-tabs";
-import { SectionEyebrow } from "@/components/blueprint";
 import { InlineErrorState } from "@/components/inline-error-state";
 export default function ProjectDetail() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -28,7 +26,6 @@ export default function ProjectDetail() {
 }
 function ProjectSnapshot() {
   const { projectId } = useParams<{ projectId: string }>();
-  const location = useLocation();
   const navigate = useNavigate();
   const [revision, setRevision] = useState(0);
   const project = useApiResource(
@@ -62,45 +59,33 @@ function ProjectSnapshot() {
       ? project.data
       : undefined;
   return (
-    <section className="flex flex-1 flex-col gap-6 p-4 md:p-8">
-      <div>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mb-3"
-          onClick={() => navigate("/projects")}
-        >
-          <ArrowLeft className="size-3" />
-          Projects
-        </Button>
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <SectionEyebrow>project / workspace</SectionEyebrow>
-            <h1 className="mt-2 text-3xl font-semibold">
-              {snapshot?.displayName || snapshot?.name || "Project"}
-            </h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {snapshot?.description ||
-                "Manage repository pipelines and inspect build executions."}
+    <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
+      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-[-0.01em]">
+            {snapshot?.displayName || snapshot?.name || "Project"}
+          </h1>
+          <p className="mt-1 text-[13px] text-fg-muted">
+            {snapshot?.description ||
+              "Manage repository pipelines and inspect build executions."}
+          </p>
+          {snapshot && (
+            <p className="mt-2 flex items-center gap-1.5 break-all font-mono text-xs text-fg-subtle">
+              <GitBranch className="size-3 shrink-0" />
+              {repositoryAddress(snapshot.repoUrl)} · {snapshot.defaultBranch}
             </p>
-            {snapshot && (
-              <p className="mt-3 flex items-center gap-2 break-all font-mono text-xs text-muted-foreground">
-                <GitBranch className="size-3 shrink-0" />
-                {repositoryAddress(snapshot.repoUrl)} · {snapshot.defaultBranch}
-              </p>
-            )}
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              navigate(`/projects/${encodeURIComponent(projectId!)}/pipelines`)
-            }
-          >
-            <Play className="size-3.5" />
-            View pipelines
-          </Button>
+          )}
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() =>
+            navigate(`/projects/${encodeURIComponent(projectId!)}/pipelines`)
+          }
+        >
+          <Play className="size-3.5" />
+          View pipelines
+        </Button>
       </div>
       {readDenied ? (
         <InlineErrorState
@@ -122,12 +107,7 @@ function ProjectSnapshot() {
           Loading project…
         </p>
       ) : (
-        <>
-          {projectId && (
-            <ProjectTabs projectId={projectId} pathname={location.pathname} />
-          )}
-          <Outlet context={snapshot} />
-        </>
+        <Outlet context={snapshot} />
       )}
     </section>
   );
