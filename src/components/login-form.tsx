@@ -2,16 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate, Link } from "react-router-dom";
 import { toast } from "@/lib/toast";
-import { Eye, EyeOff, KeyRound, Network } from "lucide-react";
+import { KeyRound, Network } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Icons } from "@/components/ui/icons";
-import {
-  Field,
-  FieldDescription,
-  FieldGroup,
-  FieldLabel,
-} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -24,7 +18,14 @@ import {
 import { Apis } from "@/api";
 import userStore from "@/store/user";
 import authStore from "@/store/auth";
-import { LogoLockup } from "@/components/logo-lockup";
+import { AuthPanel } from "@/components/auth-panel";
+import {
+  PasswordToggle,
+  inputClass,
+  labelClass,
+  primaryClass,
+  secondaryClass,
+} from "@/components/auth-form";
 import type { IdentityProvider } from "@/api/auth/types";
 
 const SUPPORTED_PROVIDER_TYPES = new Set(["oauth", "oidc", "ldap"]);
@@ -211,114 +212,92 @@ export function LoginForm({
   });
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <form onSubmit={onSubmit}>
-        <FieldGroup className="space-y-5">
-          {/* ── Header: logo lockup + welcome ── */}
-          <div className="flex flex-col items-center gap-3.5 pb-1 text-center">
-            <Link to="/" aria-label="Arcentra" className="flex items-center">
-              <LogoLockup size={28} />
-            </Link>
-            <h1
-              className="display text-[22px] font-semibold"
-              style={{ letterSpacing: "-0.02em", margin: 0 }}
-            >
+    <div className={cn("flex flex-col gap-4", className)} {...props}>
+      <AuthPanel>
+        <form onSubmit={onSubmit} className="flex flex-col gap-5">
+          {/* ── Header ── */}
+          <div>
+            <h1 className="m-0 text-[20px] font-semibold leading-tight tracking-[-0.01em]">
               Welcome back
             </h1>
+            <p className="mt-1.5 text-fg-muted">
+              Sign in to your Arcentra workspace.
+            </p>
           </div>
 
-          {/* ── Email / Username ── */}
-          <Field>
-            <FieldLabel htmlFor="username">Email / Username</FieldLabel>
-            <Input
-              {...register("username", { required: true })}
-              id="username"
-              type="text"
-              placeholder="m@example.com"
-              autoCapitalize="none"
-              autoComplete="username"
-              autoCorrect="off"
-              disabled={isLoading}
-              required
-              className="h-[38px] bg-bg-elevated text-[13px]"
-            />
-          </Field>
-
-          {/* ── Password ── */}
-          <Field>
-            <div className="flex items-center">
-              <FieldLabel htmlFor="password">Password</FieldLabel>
-              <button
-                type="button"
-                className="ml-auto cursor-pointer text-xs text-fg-muted underline-offset-4 transition-colors hover:text-foreground hover:underline"
-                onClick={() => {
-                  /* TODO: implement forgot password */
-                }}
-              >
-                Forgot password?
-              </button>
-            </div>
-            <div className="relative">
+          <div className="flex flex-col gap-4">
+            {/* ── Email / Username ── */}
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="username" className={labelClass}>
+                Email / Username
+              </label>
               <Input
-                {...register("password", { required: true })}
-                id="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                autoComplete="current-password"
+                {...register("username", { required: true })}
+                id="username"
+                type="text"
+                placeholder="m@example.com"
+                autoCapitalize="none"
+                autoComplete="username"
+                autoCorrect="off"
                 disabled={isLoading}
                 required
-                className="h-[38px] bg-bg-elevated pr-10 text-[13px]"
+                className={inputClass}
               />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-fg-muted transition-colors hover:text-foreground"
-                disabled={isLoading}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
-                ) : (
-                  <Eye className="h-4 w-4" />
-                )}
-              </button>
             </div>
-          </Field>
 
-          {/* ── Submit + sign-up link ── */}
-          <Field className="space-y-3">
-            <Button type="submit" disabled={isLoading} className="w-full">
-              {isLoading ? (
-                <Icons.Spinner className="mr-2 h-4 w-4 animate-spin" />
-              ) : null}
-              Login
-            </Button>
-            <FieldDescription className="text-center text-xs text-fg-muted">
-              Don&apos;t have an account?{" "}
-              <Link
-                to="/register"
-                className="font-medium text-foreground underline-offset-4 hover:underline"
-              >
-                Sign up
-              </Link>
-            </FieldDescription>
-          </Field>
+            {/* ── Password ── */}
+            <div className="flex flex-col gap-1.5">
+              <div className="flex items-center">
+                <label htmlFor="password" className={labelClass}>
+                  Password
+                </label>
+                <button
+                  type="button"
+                  className="ml-auto cursor-pointer rounded-sm text-[12px] text-fg-subtle transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  onClick={() => {
+                    /* TODO: implement forgot password */
+                  }}
+                >
+                  Forgot password?
+                </button>
+              </div>
+              <div className="relative">
+                <Input
+                  {...register("password", { required: true })}
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  autoComplete="current-password"
+                  disabled={isLoading}
+                  required
+                  className={cn(inputClass, "pr-9")}
+                />
+                <PasswordToggle
+                  shown={showPassword}
+                  disabled={isLoading}
+                  onToggle={() => setShowPassword(!showPassword)}
+                />
+              </div>
+            </div>
+          </div>
 
-          {/* ── Social / external providers ── */}
+          {/* ── Submit ── */}
+          <Button type="submit" disabled={isLoading} className={primaryClass}>
+            {isLoading ? (
+              <Icons.Spinner className="h-4 w-4 animate-spin" />
+            ) : null}
+            Login
+          </Button>
+
+          {/* ── External providers ── */}
           {providers.length > 0 && (
             <>
-              {/* OR separator */}
               <div className="flex items-center gap-3 text-[12px] text-fg-subtle">
                 <div className="h-px flex-1 bg-border" />
-                <span>Or</span>
+                <span>or</span>
                 <div className="h-px flex-1 bg-border" />
               </div>
-              <Field
-                className={cn(
-                  "grid gap-3",
-                  providers.length > 1 && "sm:grid-cols-2",
-                )}
-              >
+              <div className="flex flex-col gap-2">
                 {providers.map((provider) => (
                   <Button
                     key={provider.name}
@@ -327,17 +306,28 @@ export function LoginForm({
                     disabled={isLoading}
                     title={provider.description || undefined}
                     onClick={() => handleProviderLogin(provider)}
-                    className="h-[38px] text-[13px]"
+                    className={secondaryClass}
                   >
                     {getProviderIcon(provider.name, provider.providerType)}
                     {provider.name}
                   </Button>
                 ))}
-              </Field>
+              </div>
             </>
           )}
-        </FieldGroup>
-      </form>
+        </form>
+      </AuthPanel>
+
+      {/* ── Sign-up link, outside the panel ── */}
+      <p className="text-center text-fg-subtle">
+        Don&apos;t have an account?{" "}
+        <Link
+          to="/register"
+          className="rounded-sm font-medium text-foreground underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          Sign up
+        </Link>
+      </p>
 
       <Dialog
         open={!!ldapProvider}
@@ -348,24 +338,23 @@ export function LoginForm({
           }
         }}
       >
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Network className="size-4" />
+        <DialogContent className="gap-5 rounded-[10px] p-6 sm:max-w-[400px]">
+          <DialogHeader className="text-left">
+            <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold">
+              <Network className="size-4 text-fg-muted" />
               Sign in with {ldapProvider?.name}
             </DialogTitle>
-            {ldapProvider?.description ? (
-              <DialogDescription>{ldapProvider.description}</DialogDescription>
-            ) : (
-              <DialogDescription>
-                Enter your directory credentials to continue.
-              </DialogDescription>
-            )}
+            <DialogDescription className="text-[13px] text-fg-muted">
+              {ldapProvider?.description ||
+                "Enter your directory credentials to continue."}
+            </DialogDescription>
           </DialogHeader>
-          <form onSubmit={onLdapSubmit}>
-            <FieldGroup>
-              <Field>
-                <FieldLabel htmlFor="ldap-username">Username</FieldLabel>
+          <form onSubmit={onLdapSubmit} className="flex flex-col gap-5">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="ldap-username" className={labelClass}>
+                  Username
+                </label>
                 <Input
                   {...registerLdap("username", { required: true })}
                   id="ldap-username"
@@ -375,10 +364,13 @@ export function LoginForm({
                   autoCorrect="off"
                   disabled={ldapLoading}
                   required
+                  className={inputClass}
                 />
-              </Field>
-              <Field>
-                <FieldLabel htmlFor="ldap-password">Password</FieldLabel>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="ldap-password" className={labelClass}>
+                  Password
+                </label>
                 <div className="relative">
                   <Input
                     {...registerLdap("password", { required: true })}
@@ -387,38 +379,33 @@ export function LoginForm({
                     autoComplete="current-password"
                     disabled={ldapLoading}
                     required
-                    className="pr-10"
+                    className={cn(inputClass, "pr-9")}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowLdapPassword(!showLdapPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer transition-colors"
+                  <PasswordToggle
+                    shown={showLdapPassword}
                     disabled={ldapLoading}
-                    aria-label={
-                      showLdapPassword ? "Hide password" : "Show password"
-                    }
-                  >
-                    {showLdapPassword ? (
-                      <EyeOff className="h-4 w-4" />
-                    ) : (
-                      <Eye className="h-4 w-4" />
-                    )}
-                  </button>
+                    onToggle={() => setShowLdapPassword(!showLdapPassword)}
+                  />
                 </div>
-              </Field>
-            </FieldGroup>
-            <DialogFooter className="mt-6">
+              </div>
+            </div>
+            <DialogFooter className="gap-2 sm:space-x-0">
               <Button
                 type="button"
                 variant="outline"
                 disabled={ldapLoading}
                 onClick={() => setLdapProvider(null)}
+                className={cn(secondaryClass, "w-auto")}
               >
                 Cancel
               </Button>
-              <Button type="submit" disabled={ldapLoading}>
+              <Button
+                type="submit"
+                disabled={ldapLoading}
+                className={cn(primaryClass, "w-auto")}
+              >
                 {ldapLoading ? (
-                  <Icons.Spinner className="mr-2 h-4 w-4 animate-spin" />
+                  <Icons.Spinner className="h-4 w-4 animate-spin" />
                 ) : null}
                 Sign in
               </Button>

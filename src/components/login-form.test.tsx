@@ -104,3 +104,32 @@ describe("standard login identifier", () => {
     expect(userStore.updateState).not.toHaveBeenCalled();
   });
 });
+
+describe("login page layout", () => {
+  it("keeps the sign-up link and opens the LDAP dialog from a provider button", async () => {
+    vi.mocked(Apis.auth.listLoginProviders).mockResolvedValue([
+      {
+        name: "corp-ldap",
+        providerType: "ldap",
+        description: "",
+        priority: 1,
+        authUrl: "",
+        loginMode: "",
+      },
+    ]);
+    render(
+      <MemoryRouter>
+        <LoginForm />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("link", { name: "Sign up" })).toHaveAttribute(
+      "href",
+      "/register",
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "corp-ldap" }));
+    expect(
+      await screen.findByRole("dialog", { name: "Sign in with corp-ldap" }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Username")).toBeInTheDocument();
+  });
+});
