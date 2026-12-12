@@ -35,10 +35,10 @@ interface MetricCardProps {
 }
 
 const TONE_RING: Record<NonNullable<MetricCardProps["tone"]>, string> = {
-  success: "text-emerald-500",
-  warning: "text-amber-500",
-  critical: "text-rose-500",
-  info: "text-sky-500",
+  success: "text-accent-success",
+  warning: "text-accent-warn",
+  critical: "text-accent-danger",
+  info: "text-accent-info",
 };
 
 function MetricCard({
@@ -72,10 +72,10 @@ interface EntryCardProps {
 }
 
 const TONE_BG: Record<EntryCardProps["tone"], string> = {
-  emerald: "bg-emerald-500/10 text-emerald-500",
-  sky: "bg-sky-500/10 text-sky-500",
-  amber: "bg-amber-500/10 text-amber-500",
-  violet: "bg-violet-500/10 text-violet-500",
+  emerald: "text-accent-success",
+  sky: "text-accent-info",
+  amber: "text-accent-warn",
+  violet: "text-brand-signal",
 };
 
 function EntryCard({
@@ -90,11 +90,11 @@ function EntryCard({
     <button
       type="button"
       onClick={onClick}
-      className="group flex items-start gap-4 rounded-lg border bg-card p-5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm cursor-pointer"
+      className="group flex cursor-pointer items-start gap-4 rounded-lg border border-border bg-background p-5 text-left transition-colors hover:bg-hover"
     >
       <div
         className={cn(
-          "flex h-10 w-10 shrink-0 items-center justify-center rounded-md",
+          "flex size-9 shrink-0 items-center justify-center rounded-md border border-border bg-background",
           TONE_BG[tone],
         )}
       >
@@ -102,7 +102,7 @@ function EntryCard({
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-semibold">{title}</h3>
+          <h3 className="text-[14px] font-semibold">{title}</h3>
           <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
         </div>
         <p className="mt-1 text-sm leading-relaxed text-muted-foreground">

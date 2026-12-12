@@ -197,7 +197,7 @@ export function SectionEyebrow({
 }
 
 /* ───────────────────────── FilterPill ────────────────────────
-   筛选栏药丸按钮：激活态用 border-strong + bg-elevated 内描边。 */
+   筛选按钮：28px 高，未选中无边框，选中时浅底 + 1px 内描边（同预览）。 */
 export function FilterPill({
   active,
   label,
@@ -219,28 +219,175 @@ export function FilterPill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "inline-flex h-8 cursor-pointer items-center gap-2 rounded-md border px-3 text-[12.5px] font-medium transition-colors",
+        "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[13px] transition-colors",
         active
-          ? "border-border-strong bg-bg-elevated text-foreground"
-          : "border-border text-fg-muted hover:text-foreground",
+          ? "bg-hover text-foreground shadow-[inset_0_0_0_1px_var(--border-strong)]"
+          : "text-fg-muted hover:bg-hover hover:text-foreground",
         className,
       )}
     >
       {dotTone && <StatusDot tone={dotTone} />}
       {label}
       {count != null && (
-        <span
-          className={cn(
-            "font-mono text-[11px] tabular-nums",
-            active ? "text-fg-muted" : "text-fg-subtle",
-          )}
-        >
-          {count}
-        </span>
+        <span className="tabular-nums text-fg-subtle">{count}</span>
       )}
     </button>
   );
 }
+
+/* ───────────────────────── TabButtons ────────────────────────
+   页内分组切换，外观同 FilterPill。用 role=tablist 语义。 */
+export function TabButtons<T extends string>({
+  items,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  items: { id: T; label: ReactNode; count?: number | string }[];
+  value: T;
+  onChange: (next: T) => void;
+  /** 无障碍名称。 */
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className={cn("flex flex-wrap gap-1", className)}>
+      {items.map((item) => {
+        const active = item.id === value;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[13px] transition-colors",
+              active
+                ? "bg-hover text-foreground shadow-[inset_0_0_0_1px_var(--border-strong)]"
+                : "text-fg-muted hover:bg-hover hover:text-foreground",
+            )}
+          >
+            {item.label}
+            {item.count != null && (
+              <span className="tabular-nums text-fg-subtle">{item.count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ───────────────────────── StatStrip ─────────────────────────
+   指标条：一个带边框的格子，格与格之间 1px 分隔线（同预览项目概览）。
+   标签 12px 浅灰，数值 22px 常规字重；只有版本号这类值才用等宽。 */
+export interface StatItem {
+  label: ReactNode;
+  value: ReactNode;
+  hint?: ReactNode;
+  /** 值用等宽字体（版本号、哈希等）。 */
+  mono?: boolean;
+}
+
+export function StatStrip({
+  items,
+  loading,
+  label,
+  className,
+}: {
+  items: StatItem[];
+  loading?: boolean;
+  /** 无障碍名称。 */
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <dl
+      aria-label={label}
+      className={cn(
+        "grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border lg:[grid-template-columns:repeat(var(--stat-cols),minmax(0,1fr))]",
+        className,
+      )}
+      style={{ "--stat-cols": items.length } as CSSProperties}
+    >
+      {items.map((item, index) => (
+        <div key={index} className="min-w-0 bg-background px-4 py-3.5">
+          <dt className="text-[12px] text-fg-subtle">{item.label}</dt>
+          <dd
+            className={cn(
+              "mt-0.5 truncate text-[22px] font-medium leading-tight tabular-nums text-foreground",
+              item.mono && "font-mono text-[18px] leading-[1.5]",
+            )}
+          >
+            {loading ? (
+              <span className="inline-block h-[22px] w-16 animate-pulse rounded bg-hover align-middle" />
+            ) : (
+              item.value
+            )}
+          </dd>
+          {item.hint != null && !loading && (
+            <dd className="mt-0.5 truncate text-[12px] text-fg-muted">{item.hint}</dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/* ─────────────────────────── Notice ──────────────────────────
+   页内提示条：细边框 + 极浅底色 + 圆点，文字保持正文色，不整块染色。 */
+const NOTICE_COLOR: Record<"info" | "warn" | "fail" | "ok", string> = {
+  info: "var(--accent-info)",
+  warn: "var(--accent-warn)",
+  fail: "var(--accent-danger)",
+  ok: "var(--accent-success)",
+};
+
+export function Notice({
+  tone = "info",
+  children,
+  action,
+  role,
+  className,
+}: {
+  tone?: "info" | "warn" | "fail" | "ok";
+  children: ReactNode;
+  action?: ReactNode;
+  role?: "alert" | "status";
+  className?: string;
+}) {
+  const color = NOTICE_COLOR[tone];
+  return (
+    <div
+      role={role}
+      className={cn(
+        "flex flex-wrap items-start gap-x-2.5 gap-y-2 rounded-lg border px-4 py-3 text-[13px] text-foreground",
+        className,
+      )}
+      style={{
+        borderColor: `color-mix(in oklab, ${color} 35%, var(--border))`,
+        background: `color-mix(in oklab, ${color} 6%, var(--background))`,
+      }}
+    >
+      <span
+        aria-hidden
+        className="mt-[6px] inline-block size-[7px] shrink-0 rounded-full"
+        style={{ background: color }}
+      />
+      <div className="min-w-0 flex-1">{children}</div>
+      {action && <div className="shrink-0">{action}</div>}
+    </div>
+  );
+}
+
+/* 原生 <select> 与文字链接的统一样式。 */
+export const nativeSelectClass =
+  "h-7 rounded-md border border-border-strong bg-background px-2 text-[12.5px] text-foreground outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50";
+
+export const textLinkClass =
+  "text-fg-muted underline-offset-4 transition-colors hover:text-foreground hover:underline";
 
 /* ───────────────────────── ColumnHead ────────────────────────
    表格列头文字样式：等宽 10.5px 大写、0.06em 字距。

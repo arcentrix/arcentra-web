@@ -305,7 +305,7 @@ const SecurePolicies: FC = () => {
           <CardHeader className="pb-2">
             <CardDescription className="text-xs">Enabled</CardDescription>
             <CardTitle className="flex items-center gap-2 text-2xl">
-              <ShieldCheck className="h-5 w-5 text-emerald-500" />
+              <ShieldCheck className="h-5 w-5 text-accent-success" />
               {summary.enabled}
             </CardTitle>
           </CardHeader>
@@ -314,7 +314,7 @@ const SecurePolicies: FC = () => {
           <CardHeader className="pb-2">
             <CardDescription className="text-xs">Disabled</CardDescription>
             <CardTitle className="flex items-center gap-2 text-2xl">
-              <ShieldAlert className="h-5 w-5 text-amber-500" />
+              <ShieldAlert className="h-5 w-5 text-accent-warn" />
               {summary.disabled}
             </CardTitle>
           </CardHeader>
@@ -394,7 +394,7 @@ const SecurePolicies: FC = () => {
                 <Button
                   size="sm"
                   variant="ghost"
-                  className="text-red-500 hover:text-red-600"
+                  className="text-destructive hover:text-destructive"
                   onClick={() => void handleDelete(policy)}
                 >
                   <Trash2 className="h-4 w-4" />
