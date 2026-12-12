@@ -152,29 +152,9 @@ export default function SystemInfoPage({
     return result;
   }, [plugins, activeTab, searchTerm, filterType, filterStatus]);
 
-  // 获取插件类型标签颜色
-  const getPluginTypeColor = (type: PluginType) => {
-    const colors: Record<PluginType, string> = {
-      source: "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300",
-      build:
-        "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300",
-      test: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300",
-      deploy:
-        "bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300",
-      security: "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300",
-      notify:
-        "bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300",
-      approval:
-        "bg-indigo-100 text-indigo-700 dark:bg-indigo-900 dark:text-indigo-300",
-      storage: "bg-cyan-100 text-cyan-700 dark:bg-cyan-900 dark:text-cyan-300",
-      analytics:
-        "bg-pink-100 text-pink-700 dark:bg-pink-900 dark:text-pink-300",
-      integration:
-        "bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300",
-      custom: "bg-gray-100 text-gray-700 dark:bg-gray-900 dark:text-gray-300",
-    };
-    return colors[type] || colors.custom;
-  };
+  // 插件类型标签：与新界面一致，统一用中性灰标签，不再按类型上色
+  const getPluginTypeColor = (_type: PluginType) =>
+    "border border-border bg-hover text-fg-muted";
 
   // 处理插件点击
   const handlePluginClick = (plugin: Plugin) => {

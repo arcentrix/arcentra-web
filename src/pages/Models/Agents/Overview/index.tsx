@@ -24,7 +24,6 @@ import type {
 import { AgentDialog } from "@/components/agent-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
 import { DataTablePagination } from "@/components/data-table-pagination";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -59,12 +58,15 @@ import {
   Panel,
   PanelHeader,
   MetaRow,
-  SectionEyebrow,
   StatusDot,
+  StatusBadge,
   FilterPill,
   ColumnHead,
+  StatStrip,
+  Notice,
+  TabButtons,
 } from "@/components/blueprint";
-import type { DotTone } from "@/components/blueprint";
+import type { BadgeTone, DotTone } from "@/components/blueprint";
 
 /* ─────────────────────── 类型 / 常量 ─────────────────────── */
 
@@ -97,6 +99,23 @@ const STATUS_BADGE: Record<
   3: { label: "Busy", variant: "info", online: true },
   4: { label: "Idle", variant: "secondary", online: true },
 };
+
+/** AgentStatus → 圆点加文字的状态标记 */
+const STATUS_TONE: Record<AgentStatus, BadgeTone> = {
+  0: "muted",
+  1: "ok",
+  2: "fail",
+  3: "running",
+  4: "info",
+};
+
+function AgentStatusBadge({ status }: { status: AgentStatus }) {
+  return (
+    <StatusBadge tone={STATUS_TONE[status] ?? "muted"}>
+      {STATUS_BADGE[status]?.label ?? "Unknown"}
+    </StatusBadge>
+  );
+}
 
 /* ─────────────────────── 数据工具函数（原有，保留不变）─────────────────────── */
 
@@ -188,39 +207,6 @@ const formatExpiry = (expiresAt: string | null) => {
 
 /* ─────────────────────── 子组件 ─────────────────────── */
 
-/** 指标统计卡（设计系统样板） */
-function StatCard({
-  label,
-  value,
-  hint,
-  loading,
-}: {
-  label: string;
-  value: string | number;
-  hint: string;
-  loading?: boolean;
-}) {
-  return (
-    <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-      <span className="text-[12px] text-fg-subtle">
-        {label}
-      </span>
-      {loading ? (
-        <Skeleton className="h-8 w-24" />
-      ) : (
-        <span className="reading font-mono text-[30px] font-semibold leading-none tracking-[-0.04em] tabular-nums text-foreground">
-          {value}
-        </span>
-      )}
-      {loading ? (
-        <Skeleton className="h-4 w-36" />
-      ) : (
-        <span className="text-[12px] text-fg-muted">{hint}</span>
-      )}
-    </Panel>
-  );
-}
-
 /** Runner grid 卡片 */
 function RunnerCard({
   agent,
@@ -253,8 +239,8 @@ function RunnerCard({
         border: 0,
         cursor: "pointer",
         padding: 14,
-        background: active ? "var(--bg-elevated)" : "var(--bg)",
-        boxShadow: active ? "inset 0 0 0 1px var(--brand-signal-dim)" : "none",
+        background: active ? "var(--hover)" : "var(--bg)",
+        boxShadow: active ? "inset 0 0 0 1px var(--border-strong)" : "none",
         display: "flex",
         flexDirection: "column",
         gap: 8,
@@ -262,14 +248,14 @@ function RunnerCard({
     >
       {/* 顶行：agent ID + 状态点 */}
       <div className="flex items-center justify-between">
-        <span className="font-mono text-[12px] text-foreground">
+        <span className="truncate text-[13px] font-medium text-foreground">
           {agent.agentName}
         </span>
         <StatusDot tone={tone} pulse={isRunning} />
       </div>
 
       {/* 副行：OS · arch */}
-      <div className="font-mono text-[10.5px] text-fg-subtle">
+      <div className="font-mono text-[11px] text-fg-subtle">
         {agent.os || "-"} · {agent.arch || "-"}
       </div>
 
@@ -295,7 +281,7 @@ function RunnerCard({
       </div>
 
       {/* 底行：负载% + jobs/capacity */}
-      <div className="flex justify-between font-mono text-[10px] text-fg-subtle">
+      <div className="flex justify-between text-[11.5px] tabular-nums text-fg-subtle">
         <span>{load}% load</span>
         <span>
           {capacity > 0 ? `${jobs} / ${capacity}` : "-"}
@@ -592,69 +578,39 @@ export default function AgentsOverview() {
         />
 
         {/* 统计行 */}
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          <StatCard
-            label="Online"
-            value={loading ? "—" : `${onlineCount} / ${agents.length}`}
-            hint={`${offlineCount} offline`}
-            loading={loading}
-          />
-          <StatCard
-            label="Unknown"
-            value={loading ? "—" : unknownCount}
-            hint="Registered but never seen"
-            loading={loading}
-          />
-          <StatCard
-            label="Enabled"
-            value={loading ? "—" : enabledCount}
-            hint="Eligible for scheduling"
-            loading={loading}
-          />
-          <StatCard
-            label="Capacity"
-            value={loading ? "—" : capacityPct}
-            hint={`${runningJobs} / ${totalCapacity} slots used`}
-            loading={loading}
-          />
-        </div>
+        <StatStrip
+          loading={loading}
+          items={[
+            { label: "Online", value: `${onlineCount} / ${agents.length}`, hint: `${offlineCount} offline` },
+            { label: "Unknown", value: unknownCount, hint: "Registered but never seen" },
+            { label: "Enabled", value: enabledCount, hint: "Eligible for scheduling" },
+            { label: "Capacity", value: capacityPct, hint: `${runningJobs} / ${totalCapacity} slots used` },
+          ]}
+        />
 
         {/* 未知 agent 告警条 */}
         {showUnknownAlert && (
-          <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 font-mono text-[12.5px] text-amber-600 dark:text-amber-400">
+          <Notice tone="warn" role="status">
             {unknownCount} agents have never reported heartbeat. Check network access, runtime startup command, and registration token validity.
-          </div>
+          </Notice>
         )}
 
         {/* Tab 导航 */}
-        <div className="flex items-center gap-1 border-b">
-          {(["agents", "pools", "tokens", "activity"] as FleetTab[]).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setActiveTab(tab)}
-              className={
-                "pb-2.5 pt-1 px-3 text-[12px] transition-colors" +
-                (activeTab === tab
-                  ? "border-b-2 border-brand-signal text-foreground"
-                  : "text-fg-muted hover:text-foreground")
-              }
-            >
-              {tab === "tokens" ? "Tokens" : tab.charAt(0).toUpperCase() + tab.slice(1)}
-            </button>
-          ))}
-        </div>
+        <TabButtons
+          label="Agent sections"
+          value={activeTab}
+          onChange={setActiveTab}
+          items={[
+            { id: "agents", label: "Agents" },
+            { id: "pools", label: "Pools" },
+            { id: "tokens", label: "Tokens" },
+            { id: "activity", label: "Activity" },
+          ]}
+        />
 
         {/* ── Tab: agents ── */}
         {activeTab === "agents" && (
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr)",
-              gap: 16,
-              alignItems: "start",
-            }}
-          >
+          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             {/* 左侧：Runner grid */}
             <Panel>
               <PanelHeader
@@ -663,7 +619,7 @@ export default function AgentsOverview() {
                 action={
                   <div className="flex items-center gap-2">
                     <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as StatusFilter)}>
-                      <SelectTrigger className="h-7 w-[110px] font-mono text-[11px]">
+                      <SelectTrigger className="h-7 w-[120px] text-[12.5px]">
                         <SelectValue placeholder="Status" />
                       </SelectTrigger>
                       <SelectContent>
@@ -679,15 +635,7 @@ export default function AgentsOverview() {
               />
 
               {loading ? (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
-                    gap: 1,
-                    padding: 1,
-                    background: "var(--border)",
-                  }}
-                >
+                <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 2xl:grid-cols-4">
                   {Array.from({ length: 8 }).map((_, i) => (
                     <div key={i} style={{ padding: 14, background: "var(--bg)" }}>
                       <Skeleton className="mb-2 h-3 w-20" />
@@ -724,15 +672,7 @@ export default function AgentsOverview() {
                   )}
                 </div>
               ) : (
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
-                    gap: 1,
-                    padding: 1,
-                    background: "var(--border)",
-                  }}
-                >
+                <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-3 2xl:grid-cols-4">
                   {filteredAgents.map((agent) => (
                     <RunnerCard
                       key={agent.agentId}
@@ -753,17 +693,17 @@ export default function AgentsOverview() {
                 {selectedRunner ? (
                   <>
                     <div className="p-5">
-                      <SectionEyebrow>runner detail</SectionEyebrow>
-                      <h3 className="mt-2.5 font-mono text-[18px] font-semibold tracking-[-0.02em] text-foreground">
+                      <div className="text-[11px] text-fg-subtle">Runner</div>
+                      <h3 className="mt-0.5 truncate text-[15px] font-semibold text-foreground">
                         {selectedRunner.agentName}
                       </h3>
                       <div className="mt-4 flex flex-col gap-3">
                         <MetaRow label="Agent ID" value={selectedRunner.agentId} />
-                        <MetaRow label="Status" value={
-                          <Badge variant={STATUS_BADGE[selectedRunner.status].variant}>
-                            {STATUS_BADGE[selectedRunner.status].label}
-                          </Badge>
-                        } mono={false} />
+                        <MetaRow
+                          label="Status"
+                          value={<AgentStatusBadge status={selectedRunner.status} />}
+                          mono={false}
+                        />
                         <MetaRow
                           label="Endpoint"
                           value={getEndpoint(selectedRunner)}
@@ -778,13 +718,14 @@ export default function AgentsOverview() {
                               : "-"
                           }
                         />
-                        <MetaRow label="Last seen" value={getLastSeen(selectedRunner)} />
+                        <MetaRow label="Last seen" value={getLastSeen(selectedRunner)} mono={false} />
                         <MetaRow
                           label="Enabled"
                           value={selectedRunner.isEnabled === 1 ? "Yes" : "No"}
+                          mono={false}
                         />
                         {selectedRunner.registeredBy && (
-                          <MetaRow label="Registered by" value={selectedRunner.registeredBy} />
+                          <MetaRow label="Registered by" value={selectedRunner.registeredBy} mono={false} />
                         )}
                       </div>
                     </div>
@@ -823,8 +764,8 @@ export default function AgentsOverview() {
                   </>
                 ) : (
                   <div className="p-5">
-                    <SectionEyebrow>runner detail</SectionEyebrow>
-                    <p className="mt-4 text-[13px] text-fg-muted">
+                    <div className="text-[11px] text-fg-subtle">Runner</div>
+                    <p className="mt-1 text-[13px] text-fg-muted">
                       Select a runner to view details.
                     </p>
                   </div>
@@ -849,7 +790,7 @@ export default function AgentsOverview() {
                         <span className="flex-1 truncate font-mono text-[12.5px] text-foreground">
                           {name}
                         </span>
-                        <span className="font-mono text-[11px]">
+                        <span className="text-[12px] tabular-nums">
                           <span className="text-foreground">{stats.online}</span>
                           <span className="text-fg-subtle"> / {stats.total}</span>
                         </span>
@@ -917,20 +858,20 @@ export default function AgentsOverview() {
                   {displayTokens.map((token) => (
                     <TableRow key={token.id}>
                       <TableCell className="font-medium">{token.description}</TableCell>
-                      <TableCell className="font-mono text-[12px] text-fg-muted">
+                      <TableCell className="text-fg-muted">
                         {token.createdBy || "-"}
                       </TableCell>
-                      <TableCell className="font-mono text-[12px]">
+                      <TableCell className="tabular-nums text-fg-muted">
                         {token.useCount}{token.maxUses > 0 ? ` / ${token.maxUses}` : ""}
                       </TableCell>
-                      <TableCell className="font-mono text-[12px]">
+                      <TableCell className="text-fg-muted">
                         {formatExpiry(token.expiresAt)}
                       </TableCell>
                       <TableCell>
                         {token.isActive === 1 ? (
-                          <Badge variant="success">Active</Badge>
+                          <StatusBadge tone="ok">Active</StatusBadge>
                         ) : (
-                          <Badge variant="secondary">Revoked</Badge>
+                          <StatusBadge tone="muted">Revoked</StatusBadge>
                         )}
                       </TableCell>
                       <TableCell className="text-right">
@@ -979,11 +920,11 @@ export default function AgentsOverview() {
                     placeholder="Search name, id, endpoint…"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
-                    className="h-7 w-[220px] font-mono text-[12px]"
+                    className="h-7 w-[220px] text-[12.5px]"
                   />
                   {/* OS filter */}
                   <Select value={osFilter} onValueChange={setOsFilter}>
-                    <SelectTrigger className="h-7 w-[100px] font-mono text-[11px]">
+                    <SelectTrigger className="h-7 w-[110px] text-[12.5px]">
                       <SelectValue placeholder="OS" />
                     </SelectTrigger>
                     <SelectContent>
@@ -995,7 +936,7 @@ export default function AgentsOverview() {
                   </Select>
                   {/* Sort */}
                   <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
-                    <SelectTrigger className="h-7 w-[140px] font-mono text-[11px]">
+                    <SelectTrigger className="h-7 w-[140px] text-[12.5px]">
                       <SelectValue placeholder="Sort" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1009,7 +950,7 @@ export default function AgentsOverview() {
             />
 
             {/* 筛选 pills */}
-            <div className="flex items-center gap-2 border-b px-5 py-3">
+            <div className="flex flex-wrap items-center gap-1 border-b px-4 py-2.5">
               {(["all", "online", "busy", "offline", "unknown"] as StatusFilter[]).map((f) => (
                 <FilterPill
                   key={f}
@@ -1084,29 +1025,24 @@ export default function AgentsOverview() {
                         >
                           <TableCell>
                             <div className="flex items-center gap-2">
-                              <StatusDot tone={STATUS_DOT_TONE[agent.status] ?? "muted"} />
-                              <div>
+                              <div className="min-w-0">
                                 <div className="text-[13px] font-medium">{agent.agentName}</div>
-                                <div className="font-mono text-[11px] text-fg-muted">{agent.agentId}</div>
+                                <div className="font-mono text-[11px] text-fg-subtle">{agent.agentId}</div>
                               </div>
                             </div>
                           </TableCell>
                           <TableCell>
-                            <Badge variant={STATUS_BADGE[agent.status]?.variant ?? "outline"}>
-                              {STATUS_BADGE[agent.status]?.label ?? "Unknown"}
-                            </Badge>
+                            <AgentStatusBadge status={agent.status} />
                           </TableCell>
-                          <TableCell className="font-mono text-[12px]">{getEndpoint(agent)}</TableCell>
-                          <TableCell className="font-mono text-[12px]">{getRuntime(agent)}</TableCell>
-                          <TableCell className="font-mono text-[12px]">{agent.version || "-"}</TableCell>
-                          <TableCell className="font-mono text-[12px]">
+                          <TableCell className="font-mono text-[12px] text-fg-muted">{getEndpoint(agent)}</TableCell>
+                          <TableCell className="font-mono text-[12px] text-fg-muted">{getRuntime(agent)}</TableCell>
+                          <TableCell className="font-mono text-[12px] text-fg-muted">{agent.version || "-"}</TableCell>
+                          <TableCell className="tabular-nums text-fg-muted">
                             {capacity > 0 ? `${jobs} / ${capacity}` : "-"}
                           </TableCell>
-                          <TableCell className="font-mono text-[12px]">{getLastSeen(agent)}</TableCell>
-                          <TableCell>
-                            <Badge variant={agent.registeredBy === "dynamic" ? "info" : "outline"}>
-                              {agent.registeredBy === "dynamic" ? "Dynamic" : agent.registeredBy || "Admin"}
-                            </Badge>
+                          <TableCell className="text-fg-subtle">{getLastSeen(agent)}</TableCell>
+                          <TableCell className="text-fg-muted">
+                            {agent.registeredBy === "dynamic" ? "Dynamic" : agent.registeredBy || "Admin"}
                           </TableCell>
                           <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                             <div className="flex items-center justify-end gap-1.5">
@@ -1260,7 +1196,7 @@ export default function AgentsOverview() {
                   onClick={() => createdToken && handleCopy(createdToken.token, "token-result")}
                 >
                   {copiedField === "token-result" ? (
-                    <Check className="h-4 w-4 text-green-600" />
+                    <Check className="h-4 w-4 text-accent-success" />
                   ) : (
                     <Copy className="h-4 w-4" />
                   )}

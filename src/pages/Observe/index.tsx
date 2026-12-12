@@ -11,7 +11,8 @@ import {
   Panel,
   PanelHeader,
   ColumnHead,
-  SectionEyebrow,
+  StatStrip,
+  nativeSelectClass,
 } from "@/components/blueprint";
 import {
   Table,
@@ -110,33 +111,39 @@ function RunHealth({
       <Panel>
         <div className="flex flex-wrap items-start justify-between gap-3 p-5">
           <div className="min-w-0">
-            <SectionEyebrow>pipeline execution</SectionEyebrow>
-            <h2 className="mt-2 break-words text-xl font-semibold">
+            <h2 className="break-words text-[17px] font-semibold">
               {pipeline.name || pipeline.pipelineId}
             </h2>
-            <p className="mt-2 break-words text-sm text-fg-muted">
+            <p className="mt-1 break-words text-[13px] text-fg-muted">
               {pipeline.description ||
                 "Run state and recorded durations from the control plane."}
             </p>
-            <p className="mt-3 break-all font-mono text-xs text-fg-subtle">
-              {pipeline.defaultBranch || "—"} /{" "}
-              {pipeline.pipelineFilePath || "—"}
+            <p className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-fg-subtle">
+              <span>
+                branch{" "}
+                <span className="font-mono text-fg-muted">
+                  {pipeline.defaultBranch || "—"}
+                </span>
+              </span>
+              <span className="break-all font-mono">
+                {pipeline.pipelineFilePath || "—"}
+              </span>
             </p>
           </div>
           <Link
             to={buildRunLink(pipeline.pipelineId)}
-            className="flex items-center gap-1 text-sm text-primary underline underline-offset-2"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong px-3 text-[13px] text-fg-muted transition-colors hover:bg-hover hover:text-foreground"
           >
             Open in Build <ArrowUpRight aria-hidden className="size-3.5" />
           </Link>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t px-5 py-3">
-          <h3 className="text-sm font-semibold">Run health</h3>
+          <h3 className="text-[13px] font-semibold">Run health</h3>
           <select
             aria-label="Run status"
             value={status}
             onChange={(event) => onStatus(event.target.value)}
-            className="rounded-md border bg-background px-2 py-1 text-xs"
+            className={nativeSelectClass}
           >
             <option value="">All statuses</option>
             {statuses.map((value) => (
@@ -164,35 +171,28 @@ function RunHealth({
             {snapshot && summary && (
               <>
                 <div className="border-t p-5">
-                  <p className="text-xs text-fg-muted">
+                  <p className="text-[12px] text-fg-muted">
                     {snapshot.total} {status ? "matching" : "total"} runs ·
                     metrics below describe only the {summary.loaded} runs on
                     this page
                   </p>
-                  <dl
-                    aria-label="Current run page summary"
-                    className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4"
-                  >
-                    {[
-                      ["Loaded runs", summary.loaded],
-                      ["Failed runs", summary.failed],
-                      ["Active runs", summary.active],
-                      [
-                        "Completed mean",
-                        summary.meanDuration === null
-                          ? "—"
-                          : formatDuration(summary.meanDuration),
-                      ],
-                    ].map(([label, value]) => (
-                      <div key={label}>
-                        <dt className="text-xs text-fg-muted">{label}</dt>
-                        <dd className="mt-1 font-mono text-2xl font-semibold">
-                          {value}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p className="mt-3 text-xs text-fg-subtle">
+                  <StatStrip
+                    label="Current run page summary"
+                    className="mt-3"
+                    items={[
+                      { label: "Loaded runs", value: summary.loaded },
+                      { label: "Failed runs", value: summary.failed },
+                      { label: "Active runs", value: summary.active },
+                      {
+                        label: "Completed mean",
+                        value:
+                          summary.meanDuration === null
+                            ? "—"
+                            : formatDuration(summary.meanDuration),
+                      },
+                    ]}
+                  />
+                  <p className="mt-2.5 text-[12px] text-fg-subtle">
                     Mean uses {summary.durationCount} completed runs with a
                     recorded positive duration. Pending and active runs are
                     excluded.
@@ -230,7 +230,7 @@ function RunHealth({
                             <p className="break-all font-mono text-xs">
                               {run.runId}
                             </p>
-                            <p className="mt-1 break-words text-xs text-fg-muted">
+                            <p className="mt-1 break-words font-mono text-xs text-fg-muted">
                               {run.branch || "—"}
                             </p>
                             <p
@@ -251,7 +251,7 @@ function RunHealth({
                               </p>
                             )}
                           </TableCell>
-                          <TableCell className="whitespace-nowrap font-mono text-xs text-fg-muted">
+                          <TableCell className="whitespace-nowrap text-xs text-fg-muted">
                             {formatRunTime(run.startTime)}
                           </TableCell>
                           <TableCell className="min-w-28">
@@ -264,10 +264,10 @@ function RunHealth({
                               run.duration > 0 && (
                                 <div
                                   aria-hidden
-                                  className="mt-2 h-1 rounded-full bg-muted"
+                                  className="mt-2 h-1 rounded-full bg-hover"
                                 >
                                   <div
-                                    className="h-1 rounded-full bg-primary/50"
+                                    className="h-1 rounded-full bg-fg-subtle/60"
                                     style={{
                                       width: `${Math.max(1, (run.duration / maxDuration) * 100)}%`,
                                     }}
@@ -278,7 +278,7 @@ function RunHealth({
                           <TableCell>
                             <Link
                               to={buildRunLink(pipeline.pipelineId, run.runId)}
-                              className="whitespace-nowrap text-xs text-primary underline underline-offset-2"
+                              className="inline-flex items-center whitespace-nowrap text-xs text-fg-muted underline-offset-4 hover:text-foreground hover:underline"
                               aria-label={`Inspect run ${run.runId} and logs`}
                             >
                               Run & logs{" "}
@@ -425,18 +425,18 @@ export default function Observe() {
                       runPage: undefined,
                     })
                   }
-                  className={`w-full border-b p-4 text-left last:border-b-0 hover:bg-muted ${pipelineId === item.pipelineId ? "bg-muted shadow-[inset_2px_0_0_var(--brand-signal)]" : ""}`}
+                  className={`w-full border-b px-4 py-3 text-left transition-colors last:border-b-0 hover:bg-hover ${pipelineId === item.pipelineId ? "bg-hover" : ""}`}
                 >
-                  <p className="break-words text-sm font-medium">
+                  <p className="break-words text-[13px] font-medium">
                     {item.name || item.pipelineId}
                   </p>
-                  <p className="mt-2 flex items-center gap-2 font-mono text-xs text-fg-muted">
+                  <p className="mt-1 flex items-center gap-2 font-mono text-xs text-fg-subtle">
                     <GitBranch aria-hidden className="size-3 shrink-0" />
                     <span className="truncate">
                       {item.defaultBranch || "—"}
                     </span>
                     {item.isEnabled === 0 && (
-                      <span className="ml-auto">Disabled</span>
+                      <span className="ml-auto font-sans">Disabled</span>
                     )}
                   </p>
                 </button>

@@ -21,6 +21,13 @@ import { useApiResource } from "@/hooks/use-api-resource";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  Notice,
+  StatusBadge,
+  StatusDot,
+  textLinkClass,
+  type BadgeTone,
+} from "@/components/blueprint";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -29,7 +36,20 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 
-const selectClass = "h-9 rounded-md border bg-background px-3 text-sm";
+const selectClass =
+  "h-9 rounded-md border border-input bg-background px-3 text-[13px] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-50";
+const sectionClass =
+  "space-y-4 rounded-lg border border-border bg-background p-5";
+const fieldLabelClass = "grid gap-1.5 text-[12px] text-fg-muted";
+const RELEASE_TONE: Record<string, BadgeTone> = {
+  queued: "warn",
+  applying: "running",
+  observing: "running",
+  succeeded: "ok",
+  success: "ok",
+  failed: "fail",
+  cancelled: "muted",
+};
 const environmentFields: {
   key: keyof EnvironmentInput;
   label: string;
@@ -71,7 +91,7 @@ function Pages({
   return (
     <nav
       aria-label={`${label} pages`}
-      className="flex items-center gap-3 text-xs"
+      className="flex items-center gap-3 text-[12px] text-fg-muted"
     >
       <Button
         size="sm"
@@ -243,87 +263,98 @@ export function DeploymentConsole({
       (!!recoveryRun.data && !recoveryRun.loading && !recoveryRun.error));
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3 text-sm">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
         <Link
-          className="underline underline-offset-4"
+          className={textLinkClass}
           to={`/projects/${encodeURIComponent(projectId)}/pipelines`}
         >
           View project pipelines
         </Link>
         <Link
-          className="underline underline-offset-4"
+          className={textLinkClass}
           to={`/projects/${encodeURIComponent(projectId)}/artifacts`}
         >
           View project artifacts
         </Link>
-        <Button size="sm" variant="outline" onClick={refresh} disabled={busy}>
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={refresh}
+          disabled={busy}
+          className="ml-auto"
+        >
           Refresh records
         </Button>
       </div>
-      <div className="rounded-lg border border-border bg-muted/20 p-4 text-sm text-muted-foreground">
+      <Notice tone="info" className="text-fg-muted">
         Release an immutable image manifest from a successful pipeline run.
         Persisted run approvals must be approved; missing or legacy DSL gates
         are not verified. Cluster targets are configured by an operator for an
         exact project, namespace, Deployment, and container. Saving records does
         not deploy anything.
-      </div>
+      </Notice>
       {failure && (
-        <p
-          role="alert"
-          className="rounded border border-red-500/30 p-3 text-sm text-red-600"
-        >
+        <Notice tone="fail" role="alert">
           {failure}
-        </p>
+        </Notice>
       )}
       {message && (
-        <p role="status" className="text-sm">
+        <Notice tone="ok" role="status">
           {message}
-        </p>
+        </Notice>
       )}
       {environments.error && (
-        <p role="alert">
+        <Notice tone="fail" role="alert">
           Environments could not be loaded: {errorText(environments.error)}
+        </Notice>
+      )}
+      {environments.loading && (
+        <p role="status" className="text-[13px] text-fg-muted">
+          Loading environments…
         </p>
       )}
-      {environments.loading && <p role="status">Loading environments…</p>}
       {mode !== "releases" && (
-        <section
-          className="space-y-4 rounded-xl border p-5"
-          aria-label="Environments"
-        >
+        <section className={sectionClass} aria-label="Environments">
           <div>
-            <h3 className="text-lg font-semibold">Environments</h3>
-            <p className="text-sm text-muted-foreground">
+            <h3 className="text-[14px] font-semibold">Environments</h3>
+            <p className="mt-1 text-[12.5px] text-fg-muted">
               Configuration status only. Environment records do not report live
               workload health.
             </p>
           </div>
           {environmentSnapshot?.list.length === 0 && (
-            <p>No environments yet. Add an exact target binding below.</p>
+            <p className="text-[13px] text-fg-muted">
+              No environments yet. Add an exact target binding below.
+            </p>
           )}
           {environmentSnapshot?.list.map((item) => (
             <article
               key={item.environmentId}
-              className="flex flex-wrap justify-between gap-3 rounded border p-3"
+              className="flex flex-wrap justify-between gap-3 rounded-lg border px-4 py-3"
             >
-              <div>
-                <h4 className="font-medium">{item.name}</h4>
-                <p className="font-mono text-xs">
+              <div className="min-w-0">
+                <h4 className="flex items-center gap-2 text-[13px] font-medium">
+                  <StatusDot tone={item.configured ? "ok" : "muted"} />
+                  {item.name}
+                </h4>
+                <p className="mt-1 break-all font-mono text-[12px] text-fg-muted">
                   {item.targetRef} · {item.namespace}/{item.deployment} ·{" "}
                   {item.container}
                 </p>
-                <p className="mt-1 break-all text-xs text-muted-foreground">
+                <p className="mt-0.5 break-all text-[12px] text-fg-subtle">
                   Environment ID: {item.environmentId}
                 </p>
               </div>
-              <div className="text-sm">
+              <div className="text-right text-[12.5px] text-fg-muted">
                 <span>
                   {item.configured
                     ? "Target configured"
                     : "Target not configured"}
                 </span>
                 {item.activeReleaseId && (
-                  <p className="text-xs">An active release holds this target</p>
+                  <p className="mt-0.5 text-[12px] text-fg-subtle">
+                    An active release holds this target
+                  </p>
                 )}
               </div>
             </article>
@@ -337,7 +368,7 @@ export function DeploymentConsole({
             />
           )}
           <details>
-            <summary className="cursor-pointer text-sm font-medium">
+            <summary className="cursor-pointer text-[13px] font-medium text-fg-muted hover:text-foreground">
               Add environment binding
             </summary>
             <form
@@ -351,7 +382,7 @@ export function DeploymentConsole({
               }}
             >
               {environmentFields.map(({ key, label, placeholder }) => (
-                <label className="grid gap-1 text-xs" key={key}>
+                <label className={fieldLabelClass} key={key}>
                   {label}
                   <Input
                     required
@@ -368,7 +399,7 @@ export function DeploymentConsole({
                   />
                 </label>
               ))}
-              <p className="text-xs text-muted-foreground md:col-span-2">
+              <p className="text-[12px] text-fg-subtle md:col-span-2">
                 Bindings are immutable. No cluster URL, token, or kubeconfig is
                 accepted here. Requires project update permission.
               </p>
@@ -381,13 +412,10 @@ export function DeploymentConsole({
       )}
       {mode !== "environments" && (
         <>
-          <section
-            className="space-y-4 rounded-xl border p-5"
-            aria-label="Prepare release"
-          >
+          <section className={sectionClass} aria-label="Prepare release">
             <div>
-              <h3 className="text-lg font-semibold">Prepare release</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-[14px] font-semibold">Prepare release</h3>
+              <p className="mt-1 text-[12.5px] text-fg-muted">
                 Select the registered JSON artifact containing only an image
                 field with a SHA256-pinned image reference. The server verifies
                 artifact bytes and pipeline ownership.
@@ -410,7 +438,7 @@ export function DeploymentConsole({
                 );
               }}
             >
-              <label className="grid gap-1 text-xs">
+              <label className={fieldLabelClass}>
                 Environment
                 <select
                   className={selectClass}
@@ -437,7 +465,7 @@ export function DeploymentConsole({
                   { key: "artifactId", label: "Image manifest artifact ID" },
                 ] as const
               ).map(({ key, label }) => (
-                <label className="grid gap-1 text-xs" key={key}>
+                <label className={fieldLabelClass} key={key}>
                   {label}
                   <Input
                     required
@@ -450,7 +478,7 @@ export function DeploymentConsole({
                   />
                 </label>
               ))}
-              <p className="text-xs text-muted-foreground md:col-span-2">
+              <p className="text-[12px] text-fg-subtle md:col-span-2">
                 Only a successful run with an immutable definition revision and
                 completed persisted approvals can be selected. Missing legacy
                 DSL gates are not verified. Requires project update and pipeline
@@ -473,21 +501,21 @@ export function DeploymentConsole({
               />
             )}
           </section>
-          <section
-            className="space-y-4 rounded-xl border p-5"
-            aria-label="Release history"
-          >
+          <section className={sectionClass} aria-label="Release history">
             <div>
-              <h3 className="text-lg font-semibold">Release history</h3>
-              <p className="text-sm text-muted-foreground">
+              <h3 className="text-[14px] font-semibold">Release history</h3>
+              <p className="mt-1 text-[12.5px] text-fg-muted">
                 Execution and rollout checks are explicit. Historical success is
                 an observation at the recorded time, not current health. Active
                 releases cannot be cancelled or automatically rolled back.
               </p>
             </div>
             {releaseId && (
-              <div className="rounded border p-3 text-sm">
-                <p className="break-all">Selected release: {releaseId}</p>
+              <div className="rounded-lg border bg-bg-elevated px-4 py-3 text-[13px]">
+                <p className="break-all">
+                  Selected release:{" "}
+                  <span className="font-mono text-[12px]">{releaseId}</span>
+                </p>
                 {selectedRelease.loading && (
                   <p role="status">Loading selected release…</p>
                 )}
@@ -499,14 +527,20 @@ export function DeploymentConsole({
                 )}
               </div>
             )}
-            {releases.loading && <p role="status">Loading releases…</p>}
-            {releases.error && (
-              <p role="alert">
-                Releases could not be loaded: {errorText(releases.error)}
+            {releases.loading && (
+              <p role="status" className="text-[13px] text-fg-muted">
+                Loading releases…
               </p>
             )}
+            {releases.error && (
+              <Notice tone="fail" role="alert">
+                Releases could not be loaded: {errorText(releases.error)}
+              </Notice>
+            )}
             {releaseSnapshot?.list.length === 0 && !selectedSnapshot && (
-              <p>No releases in this project.</p>
+              <p className="text-[13px] text-fg-muted">
+                No releases in this project.
+              </p>
             )}
             {visibleReleases.map((release) => {
               const target = environmentSnapshot?.list.find(
@@ -520,18 +554,23 @@ export function DeploymentConsole({
                       ? "Selected release details"
                       : undefined
                   }
-                  className="space-y-3 rounded-lg border p-4"
+                  className="space-y-3 rounded-lg border px-4 py-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h4 className="font-medium">
+                    <h4 className="text-[13px] font-medium">
                       {target?.name ?? release.environmentId}
                     </h4>
-                    <span className="rounded border px-2 py-1 text-xs uppercase tracking-wide">
+                    <StatusBadge
+                      tone={RELEASE_TONE[release.status] ?? "muted"}
+                      className="capitalize"
+                    >
                       {release.status}
-                    </span>
+                    </StatusBadge>
                   </div>
-                  <p className="break-all font-mono text-xs">{release.image}</p>
-                  <div className="grid gap-1 text-xs text-muted-foreground">
+                  <p className="break-all font-mono text-[12px]">
+                    {release.image}
+                  </p>
+                  <div className="grid gap-1 text-[12px] text-fg-subtle">
                     <p className="break-all">Release: {release.releaseId}</p>
                     <p className="break-all">
                       Run: {release.pipelineRunId} · definition revision{" "}
@@ -567,7 +606,7 @@ export function DeploymentConsole({
                     )}
                   </div>
                   {release.status === "applying" && (
-                    <p className="text-xs text-muted-foreground">
+                    <p className="text-[12px] text-fg-muted">
                       Apply is unresolved and the target remains reserved. An
                       operator must inspect and explicitly recover this same
                       release ID. Pipeline cancellation or timeout does not roll
@@ -575,7 +614,7 @@ export function DeploymentConsole({
                     </p>
                   )}
                   <Link
-                    className="inline-block text-xs underline underline-offset-2"
+                    className={`inline-block text-[12px] ${textLinkClass}`}
                     to={`/projects/${encodeURIComponent(projectId)}/pipelines/${encodeURIComponent(release.pipelineId)}?run=${encodeURIComponent(release.pipelineRunId)}`}
                   >
                     Return to pipeline run
@@ -583,7 +622,7 @@ export function DeploymentConsole({
                   {inspection?.releaseId === release.releaseId && (
                     <div
                       aria-label="Read-only Kubernetes inspection"
-                      className="space-y-1 rounded border p-3 text-xs"
+                      className="space-y-1 rounded-md border bg-log px-3 py-2.5 text-[12px] text-fg-muted"
                     >
                       <p>Observed Kubernetes state: {inspection.status}</p>
                       <p>{inspection.reason}</p>
@@ -616,7 +655,7 @@ export function DeploymentConsole({
                             Review execution
                           </Button>
                           {!target?.configured && (
-                            <span className="self-center text-xs text-muted-foreground">
+                            <span className="self-center text-[12px] text-fg-subtle">
                               Execution requires a configured target on the
                               current environment page.
                             </span>
@@ -712,7 +751,7 @@ export function DeploymentConsole({
               identity. Acceptance does not imply rollout success.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-2 text-sm">
+          <div className="space-y-2 text-[13px]">
             <p>Project: {projectId}</p>
             <p>
               Target:{" "}
@@ -792,7 +831,7 @@ export function DeploymentConsole({
               </>
             )}
             {failure && (
-              <p role="alert" className="text-red-600">
+              <p role="alert" className="text-destructive">
                 {failure}
               </p>
             )}

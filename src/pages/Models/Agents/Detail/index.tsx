@@ -8,12 +8,10 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
-  ChevronRight,
   Edit,
   ShieldCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -26,14 +24,15 @@ import {
   Panel,
   PanelHeader,
   MetaRow,
-  SectionEyebrow,
   StatusDot,
+  StatusBadge,
+  StatStrip,
 } from "@/components/blueprint";
-import type { DotTone } from "@/components/blueprint";
+import type { BadgeTone } from "@/components/blueprint";
 
 /* ─────────────────────── 常量 ─────────────────────── */
 
-const STATUS_DOT_TONE: Record<AgentStatus, DotTone> = {
+const STATUS_TONE: Record<AgentStatus, BadgeTone> = {
   0: "muted",
   1: "ok",
   2: "fail",
@@ -236,29 +235,22 @@ export default function AgentsDetail() {
   if (loading) {
     return (
       <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
-        {/* 面包屑骨架 */}
-        <div className="flex items-center gap-2">
-          <Skeleton className="h-4 w-16" />
-          <ChevronRight className="h-3 w-3 text-fg-subtle" />
-          <Skeleton className="h-4 w-24" />
-        </div>
-        <div className="flex items-end justify-between gap-4">
+        <div className="flex items-end justify-between gap-4 border-b pb-4">
           <div>
-            <Skeleton className="mb-2 h-3 w-24" />
-            <Skeleton className="h-8 w-48" />
+            <Skeleton className="h-6 w-48" />
             <Skeleton className="mt-2 h-4 w-64" />
           </div>
-          <Skeleton className="h-9 w-40" />
+          <Skeleton className="h-8 w-40" />
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Panel key={i} className="flex flex-col gap-2 px-5 py-[18px]">
-              <Skeleton className="h-3 w-16" />
-              <Skeleton className="h-8 w-24" />
-              <Skeleton className="h-4 w-32" />
-            </Panel>
-          ))}
-        </div>
+        <StatStrip
+          loading
+          items={[
+            { label: "Status", value: "" },
+            { label: "Scheduling", value: "" },
+            { label: "Version", value: "" },
+            { label: "Load", value: "" },
+          ]}
+        />
       </section>
     );
   }
@@ -276,7 +268,7 @@ export default function AgentsDetail() {
   }
 
   const statusMeta = STATUS_BADGE[agent.status] ?? STATUS_BADGE[0];
-  const dotTone = STATUS_DOT_TONE[agent.status] ?? "muted";
+  const statusTone = STATUS_TONE[agent.status] ?? "muted";
   const isDynamicPending = agent.registeredBy === "dynamic" && agent.isEnabled === 0;
   const loadPct = capacity > 0 ? Math.round((runningJobs / capacity) * 100) : 0;
 
@@ -286,24 +278,11 @@ export default function AgentsDetail() {
     <>
       <section className="flex flex-1 flex-col gap-6 px-4 py-5 md:px-7 md:py-6">
 
-        {/* 面包屑 */}
-        <nav className="flex items-center gap-1.5 font-mono text-[11px] text-fg-muted">
-          <button
-            type="button"
-            className="hover:text-foreground transition-colors"
-            onClick={() => navigate("/agents")}
-          >
-            Agents
-          </button>
-          <ChevronRight className="h-3 w-3 text-fg-subtle" />
-          <span className="text-fg-subtle">{agent.agentName}</span>
-        </nav>
-
         {/* 页头 */}
         <PageHeader
           eyebrow="agents / detail"
           title={agent.agentName}
-          sub={`Agent ID · ${agent.agentId}`}
+          sub={`Agent ID ${agent.agentId}`}
           action={
             <div className="flex items-center gap-2">
               {isDynamicPending && (
@@ -325,65 +304,41 @@ export default function AgentsDetail() {
           }
         />
 
-        {/* 指标卡行 */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {/* 状态 */}
-          <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="text-[12px] text-fg-subtle">
-              Status
-            </span>
-            <div className="flex items-center gap-2">
-              <StatusDot tone={dotTone} pulse={agent.status === 3} />
-              <span className="reading font-mono text-[24px] font-semibold leading-none tabular-nums">
-                {statusMeta.label}
-              </span>
-            </div>
-            <Badge variant={statusMeta.variant} className="w-fit">
-              {statusMeta.label}
-            </Badge>
-          </Panel>
-
-          {/* 启用状态 */}
-          <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="text-[12px] text-fg-subtle">
-              Scheduling
-            </span>
-            <span className="reading font-mono text-[24px] font-semibold leading-none tabular-nums text-foreground">
-              {agent.isEnabled === 1 ? "Enabled" : "Disabled"}
-            </span>
-            <Badge variant={agent.isEnabled === 1 ? "success" : "secondary"} className="w-fit">
-              {agent.isEnabled === 1 ? "Eligible" : "Excluded"}
-            </Badge>
-          </Panel>
-
-          {/* 版本 */}
-          <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="text-[12px] text-fg-subtle">
-              Version
-            </span>
-            <span className="reading font-mono text-[24px] font-semibold leading-none tabular-nums text-foreground">
-              {agent.version || "—"}
-            </span>
-            <span className="text-[12px] text-fg-muted">Agent runtime version</span>
-          </Panel>
-
-          {/* 负载 */}
-          <Panel className="flex flex-col gap-2 px-5 py-[18px]">
-            <span className="text-[12px] text-fg-subtle">
-              Load
-            </span>
-            <span className="reading font-mono text-[24px] font-semibold leading-none tabular-nums text-foreground">
-              {capacity > 0 ? `${loadPct}%` : "—"}
-            </span>
-            <span className="text-[12px] text-fg-muted">
-              {capacity > 0 ? `${runningJobs} / ${capacity} slots` : "No capacity"}
-            </span>
-          </Panel>
-        </div>
+        {/* 指标条 */}
+        <StatStrip
+          items={[
+            {
+              label: "Status",
+              value: (
+                <span className="inline-flex items-center gap-2">
+                  <StatusDot tone={statusTone} pulse={agent.status === 3} size={8} />
+                  {statusMeta.label}
+                </span>
+              ),
+              hint: `Last seen ${lastHeartbeatText}`,
+            },
+            {
+              label: "Scheduling",
+              value: agent.isEnabled === 1 ? "Enabled" : "Disabled",
+              hint: agent.isEnabled === 1 ? "Eligible for new jobs" : "Excluded from scheduling",
+            },
+            {
+              label: "Version",
+              value: agent.version || "—",
+              mono: Boolean(agent.version),
+              hint: "Agent runtime version",
+            },
+            {
+              label: "Load",
+              value: capacity > 0 ? `${loadPct}%` : "—",
+              hint: capacity > 0 ? `${runningJobs} / ${capacity} slots` : "No capacity reported",
+            },
+          ]}
+        />
 
         {/* 详情 Tabs */}
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="font-mono">
+          <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="running-tasks">Running Tasks</TabsTrigger>
             <TabsTrigger value="configuration">Configuration</TabsTrigger>
@@ -407,12 +362,14 @@ export default function AgentsDetail() {
                         : "-"
                     }
                   />
-                  <MetaRow label="Status" value={
-                    <Badge variant={statusMeta.variant}>{statusMeta.label}</Badge>
-                  } mono={false} />
-                  <MetaRow label="Enabled" value={agent.isEnabled === 1 ? "Yes" : "No"} />
-                  <MetaRow label="Registered by" value={agent.registeredBy || "Admin"} />
-                  <MetaRow label="Last seen" value={lastHeartbeatText} />
+                  <MetaRow
+                    label="Status"
+                    value={<StatusBadge tone={statusTone}>{statusMeta.label}</StatusBadge>}
+                    mono={false}
+                  />
+                  <MetaRow label="Enabled" value={agent.isEnabled === 1 ? "Yes" : "No"} mono={false} />
+                  <MetaRow label="Registered by" value={agent.registeredBy || "Admin"} mono={false} />
+                  <MetaRow label="Last seen" value={lastHeartbeatText} mono={false} />
                   <MetaRow label="Metrics path" value={agent.metrics || "-"} />
                 </div>
               </Panel>
@@ -434,11 +391,11 @@ export default function AgentsDetail() {
                 {/* 负载进度条 */}
                 {capacity > 0 && (
                   <div className="border-t px-5 py-4">
-                    <div className="mb-1.5 flex justify-between font-mono text-[10.5px] text-fg-subtle">
+                    <div className="mb-1.5 flex justify-between text-[12px] tabular-nums text-fg-subtle">
                       <span>Slot utilization</span>
                       <span>{loadPct}%</span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-border">
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-border">
                       <div
                         style={{
                           height: "100%",
@@ -489,33 +446,22 @@ export default function AgentsDetail() {
               <div className="p-5">
 
                 {/* 指标行 */}
-                <div className="mb-5 grid gap-4 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5 rounded-md border bg-bg-elevated px-4 py-3">
-                    <span className="text-[12px] text-fg-subtle">
-                      Jobs
-                    </span>
-                    <span className="font-mono text-[20px] font-semibold tabular-nums text-foreground">
-                      {capacity > 0 ? `${runningJobs} / ${capacity}` : "-"}
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-1.5 rounded-md border bg-bg-elevated px-4 py-3">
-                    <span className="text-[12px] text-fg-subtle">
-                      Last heartbeat
-                    </span>
-                    <span className="font-mono text-[20px] font-semibold tabular-nums text-foreground">
-                      {lastHeartbeatText}
-                    </span>
-                  </div>
-                </div>
+                <StatStrip
+                  className="mb-5 lg:[grid-template-columns:repeat(2,minmax(0,1fr))]"
+                  items={[
+                    { label: "Jobs", value: capacity > 0 ? `${runningJobs} / ${capacity}` : "—" },
+                    { label: "Last heartbeat", value: lastHeartbeatText },
+                  ]}
+                />
 
                 {/* 任务列表 */}
                 {currentTaskNames.length > 0 ? (
                   <div className="flex flex-col gap-2">
-                    <SectionEyebrow>Active tasks</SectionEyebrow>
+                    <h3 className="text-[13px] font-semibold">Active tasks</h3>
                     {currentTaskNames.map((taskName: string) => (
                       <div
                         key={taskName}
-                        className="flex items-center gap-3 rounded-md border px-4 py-2.5"
+                        className="flex items-center gap-3 rounded-lg border px-4 py-2.5"
                       >
                         <StatusDot tone="running" pulse />
                         <span className="font-mono text-[12.5px] text-foreground">

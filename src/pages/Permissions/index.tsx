@@ -256,7 +256,7 @@ export default function PermissionsPage() {
             <CardHeader className="pb-2">
               <CardDescription className="text-xs">Built-in</CardDescription>
               <CardTitle className="flex items-center gap-2 text-2xl">
-                <Crown className="h-5 w-5 text-amber-500" />
+                <Crown className="h-5 w-5 text-accent-warn" />
                 {summary.builtin}
               </CardTitle>
             </CardHeader>
@@ -265,7 +265,7 @@ export default function PermissionsPage() {
             <CardHeader className="pb-2">
               <CardDescription className="text-xs">Custom</CardDescription>
               <CardTitle className="flex items-center gap-2 text-2xl">
-                <ShieldCheck className="h-5 w-5 text-emerald-500" />
+                <ShieldCheck className="h-5 w-5 text-accent-success" />
                 {summary.custom}
               </CardTitle>
             </CardHeader>
@@ -357,7 +357,7 @@ export default function PermissionsPage() {
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className="bg-gray-50 text-gray-600 border border-gray-200"
+                          className="border-border bg-hover font-normal text-fg-muted"
                         >
                           {item.resourceType}
                         </Badge>
@@ -372,7 +372,7 @@ export default function PermissionsPage() {
                         {item.isSystem === 1 ? (
                           <Badge
                             variant="outline"
-                            className="bg-amber-100 text-amber-700 border border-amber-200"
+                            className="border-border bg-hover font-normal text-foreground [&>svg]:text-accent-warn"
                           >
                             <Crown className="mr-1 h-3 w-3" />
                             Built-in
@@ -380,7 +380,7 @@ export default function PermissionsPage() {
                         ) : (
                           <Badge
                             variant="outline"
-                            className="bg-gray-100 text-gray-600 border border-gray-200"
+                            className="border-border font-normal text-fg-muted"
                           >
                             Custom
                           </Badge>
@@ -405,7 +405,7 @@ export default function PermissionsPage() {
                             variant="ghost"
                             onClick={() => void handleDelete(item)}
                             disabled={item.isSystem === 1}
-                            className="text-red-500 hover:text-red-700"
+                            className="text-destructive hover:text-destructive"
                             aria-label="Delete"
                           >
                             <Trash2 className="h-4 w-4" />

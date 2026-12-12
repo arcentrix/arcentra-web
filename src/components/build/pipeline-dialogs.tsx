@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import authStore from "@/store/auth";
 import userStore from "@/store/user";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Notice } from "@/components/blueprint";
 import { VisualCIEditor } from "./visual-ci-editor";
 import { isObject, parseDefinition, sourceFormat } from "./visual-ci-draft";
 import {
@@ -786,11 +787,11 @@ function PipelineSpecSnapshot({
           />
         )}
         {accessDenied ? (
-          <p role="status">
+          <p role="status" className="text-[13px] text-fg-muted">
             Definition access is restricted. The previous snapshot is hidden.
           </p>
         ) : !resource.data ? (
-          <p role="status">
+          <p role="status" className="text-[13px] text-fg-muted">
             {resource.error ? "Definition unavailable." : "Loading definition…"}
           </p>
         ) : (
@@ -800,19 +801,19 @@ function PipelineSpecSnapshot({
                 <TabsTrigger value="graph">Graph</TabsTrigger>
                 <TabsTrigger value="json">JSON</TabsTrigger>
               </TabsList>
-              <TabsContent value="graph">
+              <TabsContent value="graph" className="mt-3">
                 <VisualCIEditor
                   value={text}
                   disabled={locked || !!resource.error || resource.loading}
                   onChange={change}
                 />
               </TabsContent>
-              <TabsContent value="json">
+              <TabsContent value="json" className="mt-3 space-y-3">
                 <Textarea
                   aria-label="Pipeline definition JSON"
                   readOnly={readOnly || denied || saved}
                   spellCheck={false}
-                  className="h-[45vh] font-mono text-xs"
+                  className="h-[45vh] bg-log font-mono text-[12px] leading-relaxed"
                   value={text}
                   disabled={
                     busy || reloading || !!resource.error || resource.loading
@@ -826,7 +827,7 @@ function PipelineSpecSnapshot({
                 />
               </TabsContent>
             </Tabs>
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[12px] text-fg-subtle">
               Saving preserves supported DSL fields and the repository's
               JSON/YAML format, but normalizes serialization. Original
               formatting, comments and YAML anchors are not available from this
@@ -834,29 +835,29 @@ function PipelineSpecSnapshot({
               reject them. Saving never starts a run. Closing discards unsaved
               changes.
             </p>
-            <p className="break-all font-mono text-xs text-muted-foreground">
+            <p className="break-all font-mono text-[12px] text-fg-muted">
               Based on commit {resource.data.headCommitSha || "unknown"}
             </p>
           </>
         )}
         {error && (
-          <p role="alert" className="text-sm text-destructive">
+          <Notice tone="fail" role="alert">
             {error}
-          </p>
+          </Notice>
         )}
         {notice && (
-          <p role="status" className="break-all text-sm">
+          <Notice tone="ok" role="status" className="break-all">
             {notice}
-          </p>
+          </Notice>
         )}
         {saved && (
-          <p className="text-sm">
+          <p className="text-[13px] text-fg-muted">
             The saved draft is retained. Reload the latest definition before
             making another edit or save.
           </p>
         )}
         {confirmReload && (
-          <div className="space-y-2 rounded border p-3">
+          <div className="space-y-3 rounded-lg border border-border bg-bg-elevated px-4 py-3 text-[13px]">
             <p>
               Reload the latest repository definition and discard this draft
               only if loading succeeds?
