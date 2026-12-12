@@ -142,7 +142,7 @@ export function AgentHealth({
                         <TableCell>
                           <Link
                             to={`/agents/${encodeURIComponent(agent.agentId)}`}
-                            className="font-medium text-primary underline underline-offset-2"
+                            className="font-medium text-foreground underline-offset-4 hover:underline"
                           >
                             {agent.agentName || agent.agentId}
                           </Link>
@@ -173,7 +173,7 @@ export function AgentHealth({
                               ? "Disabled"
                               : "Unknown"}
                         </TableCell>
-                        <TableCell className="whitespace-nowrap font-mono text-xs text-fg-muted">
+                        <TableCell className="whitespace-nowrap text-xs text-fg-muted">
                           {heartbeatTime(agent.lastHeartbeat)}
                         </TableCell>
                         <TableCell className="font-mono text-xs text-fg-muted">

@@ -28,9 +28,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Panel } from "@/components/blueprint";
-import { StatusDot } from "@/components/blueprint";
+import { StatusBadge, StatusDot } from "@/components/blueprint";
 import { PageHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -71,13 +70,9 @@ function AccountCard({
 }) {
   return (
     <Panel>
-      <div className="flex items-center justify-between gap-3 border-b px-5 py-[18px]">
-        <div>
-          <h3
-            className="display text-[16px] font-semibold leading-tight tracking-[-0.01em]"
-          >
-            {title}
-          </h3>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3.5">
+        <div className="min-w-0">
+          <h3 className="text-[14px] font-semibold leading-tight">{title}</h3>
           {sub && (
             <p className="mt-1 text-[12.5px] text-fg-muted">{sub}</p>
           )}
@@ -240,7 +235,7 @@ function ProfileSection() {
               />
             ) : (
               <span
-                className="inline-flex items-center justify-center rounded-full border bg-bg-elevated font-mono text-[20px] font-semibold"
+                className="inline-flex items-center justify-center rounded-full bg-hover text-[20px] font-semibold text-fg-muted"
                 style={{ width: 64, height: 64 }}
               >
                 {initials}
@@ -521,9 +516,7 @@ function SecuritySection() {
         title="Two-factor authentication"
         sub="Required for production approvals and secret rotation."
         action={
-          <Badge variant="success">
-            Enabled · TOTP
-          </Badge>
+          <StatusBadge tone="ok">Enabled · TOTP</StatusBadge>
         }
       >
         {/* TODO: 2FA management endpoints not yet available — UI is display-only */}
@@ -533,15 +526,12 @@ function SecuritySection() {
             return (
               <label
                 key={id}
-                className="flex cursor-pointer items-start gap-3 rounded-md p-3.5"
-                style={{
-                  border: active
-                    ? "1px solid var(--brand-signal-dim)"
-                    : "1px solid var(--border)",
-                  background: active
-                    ? "color-mix(in oklab, var(--brand-signal) 5%, transparent)"
-                    : "transparent",
-                }}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors",
+                  active
+                    ? "border-border-strong bg-hover"
+                    : "border-border hover:bg-hover",
+                )}
               >
                 <input
                   type="radio"
@@ -549,7 +539,7 @@ function SecuritySection() {
                   checked={active}
                   onChange={() => setTfa(id)}
                   className="mt-0.5"
-                  style={{ accentColor: "var(--brand-signal)" }}
+                  style={{ accentColor: "var(--primary)" }}
                 />
                 <div className="flex-1">
                   <div className="text-[13px] font-medium">{title}</div>
@@ -582,7 +572,7 @@ function SecuritySection() {
           {PLACEHOLDER_CODES.map((c) => (
             <div
               key={c}
-              className="rounded-md border bg-bg-elevated px-3 py-2 text-fg-muted"
+              className="rounded-md border bg-log px-3 py-2 text-fg-muted"
             >
               {c}
             </div>
@@ -675,21 +665,16 @@ function SessionsSection() {
               <tr key={i} className="border-t">
                 <td className={tdCell}>
                   <div className="font-medium">{s.device}</div>
-                  <div className="font-mono text-[11px] text-fg-subtle">
+                  <div className="text-[12px] text-fg-subtle">
                     {s.browser}
                   </div>
                 </td>
                 <td className={cn(tdCell, "font-mono text-fg-muted")}>{s.ip}</td>
-                <td className={cn(tdCell, "font-mono text-fg-muted")}>{s.provider}</td>
+                <td className={cn(tdCell, "text-fg-muted")}>{s.provider}</td>
                 <td className={cn(tdCell, "text-fg-muted")}>{s.last}</td>
                 <td className={cn(tdCell, "text-right")}>
                   {s.current ? (
-                    <Badge variant="success" className="inline-flex items-center gap-1.5">
-                      <span
-                        className="inline-block h-1.5 w-1.5 rounded-full bg-accent-success"
-                      />
-                      this device
-                    </Badge>
+                    <StatusBadge tone="ok">This device</StatusBadge>
                   ) : (
                     <Button
                       variant="ghost"
@@ -721,12 +706,12 @@ function SessionsSection() {
             >
               <StatusDot tone={h.tone} />
               <div className="flex-1">
-                <div className="font-mono text-[12px]">{h.where}</div>
-                <div className="mt-0.5 font-mono text-[11.5px] text-fg-subtle">
+                <div className="text-[13px]">{h.where}</div>
+                <div className="mt-0.5 text-[12px] text-fg-subtle">
                   {h.note}
                 </div>
               </div>
-              <span className="font-mono text-[11px] text-fg-subtle">{h.when}</span>
+              <span className="text-[12px] text-fg-subtle">{h.when}</span>
             </li>
           ))}
         </ul>
@@ -754,7 +739,7 @@ function SegmentedControl<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex items-center gap-0.5 rounded-lg border bg-bg-elevated p-0.5">
+    <div className="inline-flex items-center gap-0.5 rounded-[7px] border border-border-strong p-0.5">
       {options.map((o) => {
         const active = o.id === value;
         return (
@@ -765,7 +750,7 @@ function SegmentedControl<T extends string>({
             className={cn(
               "inline-flex h-7 cursor-pointer items-center justify-center rounded-md px-3 text-[12.5px] font-medium transition-colors",
               active
-                ? "bg-background text-foreground shadow-[inset_0_0_0_1px_var(--border-strong)]"
+                ? "bg-hover text-foreground"
                 : "bg-transparent text-fg-muted hover:text-foreground",
             )}
           >
@@ -929,7 +914,7 @@ function PersonalTokensSection() {
               <td
                 className={cn(
                   tdCell,
-                  "pr-0 text-right font-mono",
+                  "pr-0 text-right",
                   t.expires === "expired" ? "text-accent-danger" : "text-fg-subtle",
                 )}
               >
@@ -985,9 +970,9 @@ const AccountPage: FC = () => {
         {/* Sidebar */}
         <div>
           {/* Identity card */}
-          <div className="mb-3.5 flex items-center gap-3 rounded-md border bg-background p-3.5">
+          <div className="mb-3 flex items-center gap-3 px-2.5 py-2">
             <span
-              className="inline-flex shrink-0 items-center justify-center rounded-full border bg-bg-elevated font-mono text-[13px] font-semibold"
+              className="inline-flex shrink-0 items-center justify-center rounded-full bg-hover text-[13px] font-semibold text-fg-muted"
               style={{ width: 40, height: 40 }}
             >
               {initials}
@@ -996,7 +981,7 @@ const AccountPage: FC = () => {
               <div className="truncate text-[13px] font-medium">
                 {userinfo?.fullName || userinfo?.username || "—"}
               </div>
-              <div className="font-mono text-[10.5px] text-fg-subtle">
+              <div className="truncate text-[12px] text-fg-subtle">
                 {userinfo?.username ? `${userinfo.username} · ` : ""}
                 {roleName}
               </div>
@@ -1013,16 +998,11 @@ const AccountPage: FC = () => {
                   type="button"
                   onClick={() => setSection(id)}
                   aria-current={active ? "page" : undefined}
-                  style={
-                    active
-                      ? { boxShadow: "inset 2px 0 0 0 var(--brand-signal)" }
-                      : undefined
-                  }
                   className={cn(
-                    "flex h-[34px] cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors",
+                    "flex h-8 cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-[13px] transition-colors",
                     active
-                      ? "bg-bg-elevated font-medium text-foreground"
-                      : "text-fg-muted hover:bg-accent/40 hover:text-foreground",
+                      ? "bg-hover font-medium text-foreground"
+                      : "text-fg-muted hover:bg-hover hover:text-foreground",
                   )}
                 >
                   <Icon className="h-3.5 w-3.5 shrink-0" />

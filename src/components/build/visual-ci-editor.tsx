@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Notice } from "@/components/blueprint";
+import { cn } from "@/lib/utils";
 import {
   dependencies,
   editDraft,
@@ -52,12 +54,14 @@ function Diagram({
   const height = Math.max(...rows.values()) * 100;
   return (
     <div
-      className="max-w-full overflow-x-auto rounded border"
+      className="max-w-full overflow-x-auto rounded-lg border border-border bg-log p-3"
       aria-label="Job dependency diagram"
     >
       <svg
+        className="text-foreground"
         width={width}
         height={height}
+        style={{ fontFamily: "var(--font-mono)" }}
         role="img"
         aria-label="Static job dependency graph. Use the job buttons below to edit."
       >
@@ -71,12 +75,14 @@ function Diagram({
                 <path
                   d={`M${a.x + 200},${a.y + 36} C${a.x + 220},${a.y + 36} ${b.x - 20},${b.y + 36} ${b.x},${b.y + 36}`}
                   fill="none"
-                  stroke="currentColor"
+                  stroke="var(--border-strong)"
+                  strokeWidth={1.25}
                 />
                 <path
                   d={`M${b.x - 6},${b.y + 32} L${b.x},${b.y + 36} L${b.x - 6},${b.y + 40}`}
                   fill="none"
-                  stroke="currentColor"
+                  stroke="var(--border-strong)"
+                  strokeWidth={1.25}
                 />
               </g>
             );
@@ -98,13 +104,29 @@ function Diagram({
                 height="72"
                 rx="8"
                 fill="var(--background)"
-                stroke="currentColor"
-                strokeWidth={selected === job.name ? 3 : 1}
+                stroke={
+                  selected === job.name
+                    ? "var(--brand-signal)"
+                    : "var(--border-strong)"
+                }
+                strokeWidth={selected === job.name ? 1.75 : 1}
               />
-              <text x={p.x + 12} y={p.y + 27} fill="currentColor" fontSize="13">
+              <text
+                x={p.x + 12}
+                y={p.y + 29}
+                fill="currentColor"
+                fontSize="13"
+                fontWeight={500}
+              >
                 {job.name.length > 23 ? `${job.name.slice(0, 20)}…` : job.name}
               </text>
-              <text x={p.x + 12} y={p.y + 49} fill="currentColor" fontSize="12">
+              <text
+                x={p.x + 12}
+                y={p.y + 51}
+                fill="var(--fg-muted)"
+                fontSize="11.5"
+                style={{ fontFamily: "var(--font-sans)" }}
+              >
                 {job.steps.length} ordered step
                 {job.steps.length === 1 ? "" : "s"}
               </text>
@@ -139,9 +161,9 @@ export function VisualCIEditor({
   const [error, setError] = useState("");
   if (!spec)
     return (
-      <p role="status" className="rounded border p-3 text-sm">
+      <Notice tone="warn" role="status">
         Graph unavailable: {unavailable} No draft fields have been changed.
-      </p>
+      </Notice>
     );
   const job = spec.jobs.find((item) => item.name === selection) ?? spec.jobs[0];
   const identityReason = identityBlockReason(spec);
@@ -163,20 +185,25 @@ export function VisualCIEditor({
     }
   };
   return (
-    <section aria-label="Visual pipeline editor" className="min-w-0 space-y-3">
-      <p className="text-sm text-muted-foreground">
+    <section aria-label="Visual pipeline editor" className="min-w-0 space-y-4">
+      <p className="text-[12.5px] text-fg-muted">
         This is an authored dependency graph, not a running pipeline. Edits stay
         in this draft until you explicitly save.
       </p>
       <Diagram spec={spec} selected={job.name} onSelect={select} />
-      <div className="flex flex-wrap gap-2" aria-label="Select a job">
+      <div className="flex flex-wrap gap-1.5" aria-label="Select a job">
         {spec.jobs.map((item) => (
           <Button
             key={item.name}
-            className="h-auto max-w-full whitespace-normal break-all text-left"
+            className={cn(
+              "h-auto min-h-7 max-w-full whitespace-normal break-all px-2.5 py-1 text-left text-[13px] font-normal",
+              item.name === job.name
+                ? "bg-hover text-foreground shadow-[inset_0_0_0_1px_var(--border-strong)] hover:bg-hover"
+                : "text-fg-muted hover:bg-hover hover:text-foreground",
+            )}
             type="button"
             size="sm"
-            variant={item.name === job.name ? "default" : "outline"}
+            variant="ghost"
             aria-pressed={item.name === job.name}
             onClick={() => select(item.name)}
           >
@@ -185,7 +212,7 @@ export function VisualCIEditor({
         ))}
       </div>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1 text-sm">
+        <label className="grid min-w-0 flex-1 gap-1.5 text-[12px] text-fg-muted">
           New job name
           <Input
             value={newJob}
@@ -202,47 +229,47 @@ export function VisualCIEditor({
         </Button>
       </div>
       {isOffline(spec) && (
-        <p className="text-sm">
+        <Notice tone="info">
           Offline container mode requires one explicit linear chain. New and
           copied jobs append to its tail. Server runtime policy still decides
           whether this definition is supported.
-        </p>
+        </Notice>
       )}
       {spec.jobs.some(
         (item) =>
           typeof item.concurrency === "string" && item.concurrency !== "",
       ) && (
-        <p role="status" className="text-sm">
+        <Notice tone="warn" role="status">
           Named concurrency is unsupported by the executor. The authored field
           is retained; remove it explicitly in JSON before server validation.
-        </p>
+        </Notice>
       )}
       {spec.jobs.some((item) => item.approval != null) && (
-        <p className="text-sm">
+        <Notice tone="info">
           Approval gates remain server-controlled. Graph edits never grant, vote
           on or bypass an approval.
-        </p>
+        </Notice>
       )}
       {isObject(spec.runtime) &&
         typeof spec.runtime.type === "string" &&
         !["", "local", "baremetal", "containerd-offline-v1"].includes(
           spec.runtime.type,
         ) && (
-          <p role="status" className="text-sm">
+          <Notice tone="warn" role="status">
             This runtime is not supported by the graph editor. Its settings are
             preserved; review them in JSON and validate on the server.
-          </p>
+          </Notice>
         )}
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[12px] text-fg-subtle">
         Advanced fields, plugin arguments, runtime, source, approval and retry
         policies are retained. Use JSON for fields not shown here; server
         validation remains authoritative.
       </p>
       {identityReason && (
-        <p role="status" className="text-sm">
+        <Notice tone="warn" role="status">
           {identityReason} Rename, copy, delete and step reordering are
           unavailable.
-        </p>
+        </Notice>
       )}
       <JobEditor
         key={job.name}
@@ -253,9 +280,9 @@ export function VisualCIEditor({
         edit={edit}
       />
       {error && (
-        <p role="alert" className="text-sm text-destructive">
+        <Notice tone="fail" role="alert">
           {error}
-        </p>
+        </Notice>
       )}
     </section>
   );
@@ -277,10 +304,12 @@ function JobEditor({
   const [newStep, setNewStep] = useState("");
   const identityDisabled = disabled || identityBlocked;
   return (
-    <div className="min-w-0 space-y-3 rounded border p-3">
-      <h3 className="break-all font-medium">Edit job {job.name}</h3>
+    <div className="min-w-0 space-y-4 rounded-lg border border-border bg-background p-4">
+      <h3 className="break-all text-[14px] font-semibold">
+        Edit job {job.name}
+      </h3>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1 text-sm">
+        <label className="grid min-w-0 flex-1 gap-1.5 text-[12px] text-fg-muted">
           Job identity
           <Input
             value={name}
@@ -311,12 +340,12 @@ function JobEditor({
           Delete job
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-[12px] text-fg-subtle">
         Names are DSL identities. Rename updates known dependency references;
         deleting a job with dependents is blocked. Copy uses the new identity
         above.
       </p>
-      <label className="block text-sm">
+      <label className="grid gap-1.5 text-[12px] text-fg-muted">
         Job description
         <Input
           value={typeof job.description === "string" ? job.description : ""}
@@ -334,16 +363,17 @@ function JobEditor({
         />
       </label>
       <fieldset disabled={disabled} className="space-y-2">
-        <legend className="text-sm font-medium">Depends on</legend>
+        <legend className="mb-2 text-[12px] text-fg-muted">Depends on</legend>
         {spec.jobs
           .filter((item) => item.name !== job.name)
           .map((other) => (
             <label
               key={other.name}
-              className="flex items-center gap-2 break-all text-sm"
+              className="flex items-center gap-2 break-all font-mono text-[12.5px]"
             >
               <input
                 type="checkbox"
+                className="size-3.5 accent-[var(--primary)]"
                 checked={dependencies(job).includes(other.name)}
                 onChange={(event) =>
                   edit({
@@ -357,9 +387,11 @@ function JobEditor({
               {other.name}
             </label>
           ))}
-        {spec.jobs.length === 1 && <p className="text-xs">No other jobs.</p>}
+        {spec.jobs.length === 1 && (
+          <p className="text-[12px] text-fg-subtle">No other jobs.</p>
+        )}
       </fieldset>
-      <ol className="space-y-3" aria-label={`Ordered steps for ${job.name}`}>
+      <ol className="space-y-2" aria-label={`Ordered steps for ${job.name}`}>
         {job.steps.map((step, index) => (
           <StepEditor
             key={step.name}
@@ -374,7 +406,7 @@ function JobEditor({
         ))}
       </ol>
       <div className="flex flex-wrap items-end gap-2">
-        <label className="min-w-0 flex-1 text-sm">
+        <label className="grid min-w-0 flex-1 gap-1.5 text-[12px] text-fg-muted">
           New step name
           <Input
             value={newStep}
@@ -414,11 +446,12 @@ function StepEditor({
 }) {
   const [name, setName] = useState(step.name);
   return (
-    <li className="min-w-0 space-y-2 rounded border p-3">
-      <h4 className="break-all text-sm font-medium">
-        {index + 1}. {step.name} · {step.uses}
+    <li className="min-w-0 space-y-3 rounded-lg border border-border bg-bg-elevated p-3.5">
+      <h4 className="break-all text-[13px] font-medium">
+        {index + 1}. {step.name} ·{" "}
+        <span className="font-mono text-[12px] text-fg-muted">{step.uses}</span>
       </h4>
-      <label className="block break-all text-sm">
+      <label className="grid gap-1.5 break-all text-[12px] text-fg-muted">
         Identity for step {step.name}
         <Input
           value={name}
@@ -426,7 +459,7 @@ function StepEditor({
           onChange={(event) => setName(event.target.value)}
         />
       </label>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         <Button
           type="button"
           className="h-auto max-w-full whitespace-normal break-all"
@@ -485,11 +518,11 @@ function StepEditor({
         </Button>
       </div>
       {shellCommand(step) ? (
-        <label className="block break-all text-sm">
+        <label className="grid gap-1.5 break-all text-[12px] text-fg-muted">
           Command for {step.name}
           <Textarea
             aria-label={`Command for ${step.name}`}
-            className="min-h-24 font-mono text-xs"
+            className="min-h-24 bg-log font-mono text-[12px] text-foreground"
             disabled={disabled}
             value={
               isObject(step.args) && typeof step.args.run === "string"
@@ -507,7 +540,7 @@ function StepEditor({
           />
         </label>
       ) : (
-        <p className="text-xs">
+        <p className="text-[12px] text-fg-subtle">
           Plugin/action arguments are preserved. Edit this step in JSON mode.
         </p>
       )}

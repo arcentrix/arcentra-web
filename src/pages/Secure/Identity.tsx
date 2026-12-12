@@ -307,7 +307,7 @@ function UsersPanel({
                 <TableCell>
                   {isAdmin ? (
                     <span className="inline-flex items-center gap-1 text-sm font-medium">
-                      <Crown className="h-3.5 w-3.5 text-amber-500" />
+                      <Crown className="h-3.5 w-3.5 text-accent-warn" />
                       {role}
                     </span>
                   ) : (

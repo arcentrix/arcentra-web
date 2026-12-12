@@ -317,7 +317,7 @@ export function RolesPanel({
       return (
         <Badge
           variant="outline"
-          className="bg-gray-50 text-gray-600 border border-gray-200"
+          className="border-border bg-hover font-normal text-fg-muted"
         >
           Unknown
         </Badge>
@@ -326,7 +326,7 @@ export function RolesPanel({
     return (
       <Badge
         variant="outline"
-        className="bg-gray-50 text-gray-600 border border-gray-200"
+        className="border-border bg-hover font-normal text-fg-muted"
       >
         {scope}
       </Badge>
@@ -492,7 +492,7 @@ export function RolesPanel({
                       <TableCell>
                         <Badge
                           variant="outline"
-                          className="text-gray-500 border border-gray-200 bg-gray-50"
+                          className="border-border bg-hover font-normal tabular-nums text-fg-muted"
                         >
                           {role.priority}
                         </Badge>
@@ -501,7 +501,7 @@ export function RolesPanel({
                         {role.isBuiltin === 1 ? (
                           <Badge
                             variant="outline"
-                            className="bg-amber-100 text-amber-700 border border-amber-200"
+                            className="border-border bg-hover font-normal text-foreground [&>svg]:text-accent-warn"
                           >
                             <Crown className="mr-1 h-3 w-3" />
                             Built-in
@@ -509,7 +509,7 @@ export function RolesPanel({
                         ) : (
                           <Badge
                             variant="outline"
-                            className="bg-gray-100 text-gray-600 border border-gray-200"
+                            className="border-border font-normal text-fg-muted"
                           >
                             Custom
                           </Badge>
@@ -574,7 +574,7 @@ export function RolesPanel({
                             size="sm"
                             variant="ghost"
                             onClick={() => handleDelete(role.roleId)}
-                            className="text-red-500 hover:text-red-700"
+                            className="text-destructive hover:text-destructive"
                             disabled={role.isBuiltin === 1}
                           >
                             <Trash2 className="h-4 w-4" />
