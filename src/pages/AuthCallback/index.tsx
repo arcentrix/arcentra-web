@@ -6,6 +6,8 @@ import { Apis } from "@/api";
 import userStore from "@/store/user";
 import authStore from "@/store/auth";
 import { Icons } from "@/components/ui/icons";
+import { AuthLayout } from "@/components/auth-layout";
+import { AuthPanel } from "@/components/auth-panel";
 
 export function AuthCallback() {
   const navigate = useNavigate();
@@ -75,28 +77,38 @@ export function AuthCallback() {
 
   if (error) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center">
-        <div className="text-center">
-          <AlertCircle className="mx-auto h-12 w-12 text-destructive mb-4" />
-          <h1 className="text-2xl font-bold mb-2">Authentication Failed</h1>
-          <p className="text-muted-foreground mb-4">{error}</p>
-          <p className="text-sm text-muted-foreground">
-            Redirecting to login page...
-          </p>
-        </div>
-      </div>
+      <AuthLayout>
+        <AuthPanel>
+          <div role="alert" className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2">
+              <AlertCircle className="size-4 shrink-0 text-destructive" />
+              <h1 className="m-0 text-[15px] font-semibold">
+                Authentication Failed
+              </h1>
+            </div>
+            <p className="break-words text-fg-muted">{error}</p>
+            <p className="mt-2 text-[12px] text-fg-subtle">
+              Redirecting to login page...
+            </p>
+          </div>
+        </AuthPanel>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center">
-      <div className="text-center">
-        <Icons.Spinner className="mx-auto h-12 w-12 animate-spin mb-4" />
-        <h1 className="text-2xl font-bold mb-2">Authenticating...</h1>
-        <p className="text-muted-foreground">
-          Please wait while we complete your login.
-        </p>
-      </div>
-    </div>
+    <AuthLayout>
+      <AuthPanel>
+        <div role="status" className="flex flex-col gap-1.5">
+          <div className="flex items-center gap-2">
+            <Icons.Spinner className="size-4 shrink-0 animate-spin text-brand-signal" />
+            <h1 className="m-0 text-[15px] font-semibold">Authenticating...</h1>
+          </div>
+          <p className="text-fg-muted">
+            Please wait while we complete your login.
+          </p>
+        </div>
+      </AuthPanel>
+    </AuthLayout>
   );
 }
